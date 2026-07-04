@@ -1,0 +1,15 @@
+node_modules/
+.env
+data/cookies/*.json
+data/exports/*
+data/uploads/*
+data/debug/*
+data/db/*
+data/db-migrated/*
+!data/cookies/.gitkeep
+!data/exports/.gitkeep
+!data/uploads/.gitkeep
+!data/debug/.gitkeep
+!data/db/.gitkeep
+*.log
+.DS_Store
