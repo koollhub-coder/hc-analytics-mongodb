@@ -13,6 +13,8 @@ const {
   publicItemMessage,
   publicInvalidMessage,
   buildWorkspacePauseError,
+  withJitter,
+  viewportForAccount,
 } = require('./scraper');
 
 function sleep(ms) {
@@ -327,7 +329,11 @@ async function scrapeOneProfileWithAccount(browser, account, rawUrl, postCount) 
 
   let context;
   try {
-    context = await browser.newContext({ userAgent: USER_AGENT, viewport: { width: 1366, height: 900 }, locale: 'en-US' });
+    context = await browser.newContext({
+      userAgent: USER_AGENT,
+      viewport: viewportForAccount(account.label),
+      locale: 'en-US',
+    });
     if (account.cookies && account.cookies.length) await context.addCookies(account.cookies);
     const page = await context.newPage();
     await applyFastMode(page);
@@ -467,7 +473,7 @@ async function analyzeProfiles(items, opts = {}) {
       if (typeof opts.onProgress === 'function') await opts.onProgress(i + 1, list.length, row);
       if (row.pauseJob) throw buildWorkspacePauseError();
       if (i < list.length - 1 && row.status !== 'invalid url' && !(opts.signal && opts.signal.cancelRequested)) {
-        await sleep(config.profileDelayMs);
+        await sleep(withJitter(config.profileDelayMs));
       }
     }
   } finally {

@@ -17,6 +17,35 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+// Adds +/-30% random jitter to a delay so request timing doesn't look like
+// a fixed-interval script. A constant delay is itself a detectable pattern.
+function withJitter(ms) {
+  const base = Number(ms) || 0;
+  if (base <= 0) return 0;
+  const spread = base * 0.3;
+  return Math.round(base - spread + Math.random() * spread * 2);
+}
+
+// Deterministic small viewport variation per account label, so each
+// "identity" has a stable fingerprint across runs instead of either
+// (a) all accounts sharing one identical viewport, or (b) randomizing
+// per-request, which looks just as suspicious.
+function hashLabel(label) {
+  const s = String(label || 'default');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+function viewportForAccount(label) {
+  const seed = hashLabel(label);
+  const width = 1280 + (seed % 160); // 1280-1439
+  const height = 800 + ((seed >> 4) % 160); // 800-959
+  return { width, height };
+}
+
 function publicItemMessage(kind = 'item') {
   return `This ${kind} could not be completed right now. Please contact support or your administrator.`;
 }
@@ -354,7 +383,11 @@ async function scrapeOneWithAccount(browser, account, link) {
   const allViewKeyHits = [];
   let context;
   try {
-    context = await browser.newContext({ userAgent: USER_AGENT, viewport: { width: 1366, height: 900 }, locale: 'en-US' });
+    context = await browser.newContext({
+      userAgent: USER_AGENT,
+      viewport: viewportForAccount(account.label),
+      locale: 'en-US',
+    });
     if (account.cookies && account.cookies.length) await context.addCookies(account.cookies);
     const page = await context.newPage();
     await applyFastMode(page);
@@ -619,7 +652,7 @@ async function scrapeLinks(items, opts = {}) {
       if (typeof opts.onProgress === 'function') await opts.onProgress(i + 1, list.length, row);
       if (row.pauseJob) throw buildWorkspacePauseError();
       if (i < list.length - 1 && row.status !== 'invalid url' && !(opts.signal && opts.signal.cancelRequested)) {
-        await sleep(config.reelDelayMs);
+        await sleep(withJitter(config.reelDelayMs));
       }
     }
   } finally {
@@ -646,4 +679,6 @@ module.exports = {
   publicItemMessage,
   publicInvalidMessage,
   buildWorkspacePauseError,
+  withJitter,
+  viewportForAccount,
 };
