@@ -12,1830 +12,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap"
     rel="stylesheet">
-  <style>
-    /* ==================================================================
-       DESIGN TOKENS
-       "Ledger" concept: this is a tally book for reels & profiles.
-       Every result row is a dated, numbered entry. The signature device
-       is the perforated stub + running entry numbers, like a receipt
-       counterfoil — because that's literally what this tool produces.
-       ================================================================== */
-    :root {
-      --bg: #f3f1e6;
-      --bg-alt: #ece8d8;
-      --panel: #fffefb;
-      --panel-soft: #faf8ef;
-      --panel-raised: #ffffff;
-      --text: #171a14;
-      --text-soft: #383c33;
-      --muted: #6b6f60;
-      --muted-2: #8b8f7d;
-      --border: #e1ddc9;
-      --border-strong: #c9c3a8;
-      --brand: #1c7a54;
-      --brand-2: #0e5638;
-      --brand-3: #103d29;
-      --brand-soft: #e2f0e5;
-      --brand-tint: #eef6ee;
-      --gold: #9c6f1c;
-      --gold-soft: #f5edd6;
-      --clay: #a1432b;
-      --clay-soft: #f7e7e0;
-      --ok: #1c7a54;
-      --ok-soft: #e2f0e5;
-      --warn: #9c6f1c;
-      --warn-soft: #f5edd6;
-      --err: #a1432b;
-      --err-soft: #f7e7e0;
-      --shadow-sm: 0 1px 2px rgba(23, 26, 20, .06);
-      --shadow: 0 14px 32px -18px rgba(20, 30, 22, .28);
-      --shadow-lg: 0 30px 60px -24px rgba(15, 25, 18, .38);
-      --ring: rgba(28, 122, 84, .18);
-      --radius: 14px;
-      --radius-sm: 9px;
-      --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-      --font-body: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
-      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-      color-scheme: light;
-    }
-
-    html.dark {
-      --bg: #0c100d;
-      --bg-alt: #10140f;
-      --panel: #141914;
-      --panel-soft: #181d17;
-      --panel-raised: #1a201a;
-      --text: #edf1e8;
-      --text-soft: #cbd1c2;
-      --muted: #8b917f;
-      --muted-2: #6b715f;
-      --border: #262b21;
-      --border-strong: #363d2f;
-      --brand: #45d19b;
-      --brand-2: #38c68e;
-      --brand-3: #a6f0d1;
-      --brand-soft: #142a20;
-      --brand-tint: #101a14;
-      --gold: #e3b955;
-      --gold-soft: #2a2313;
-      --clay: #ef8b71;
-      --clay-soft: #2c1712;
-      --ok: #45d19b;
-      --ok-soft: #142a20;
-      --warn: #e3b955;
-      --warn-soft: #2a2313;
-      --err: #ef8b71;
-      --err-soft: #2c1712;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
-      --shadow: 0 18px 40px -18px rgba(0, 0, 0, .6);
-      --shadow-lg: 0 34px 70px -20px rgba(0, 0, 0, .7);
-      --ring: rgba(69, 209, 155, .22);
-      color-scheme: dark;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
-      height: 100%;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-
-      *,
-      *::before,
-      *::after {
-        animation-duration: .001ms !important;
-        transition-duration: .001ms !important;
-      }
-    }
-
-    body {
-      margin: 0;
-      font-family: var(--font-body);
-      background: var(--bg);
-      background-image:
-        radial-gradient(1100px 480px at 12% -8%, var(--brand-tint), transparent 55%),
-        linear-gradient(var(--border) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 40px;
-      background-position: 0 0, 0 92px;
-      background-attachment: fixed, fixed;
-      color: var(--text);
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    a {
-      color: var(--brand-2);
-      text-underline-offset: 2px;
-    }
-
-    ::selection {
-      background: var(--brand-soft);
-      color: var(--brand-2);
-    }
-
-    button,
-    input,
-    textarea,
-    select {
-      font-family: inherit;
-    }
-
-    button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible,
-    select:focus-visible,
-    summary:focus-visible,
-    [tabindex]:focus-visible {
-      outline: 2px solid var(--brand);
-      outline-offset: 2px;
-      border-radius: 6px;
-    }
-
-    .wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 28px 22px 72px;
-      position: relative;
-    }
-
-    /* ---------------- Login screen ---------------- */
-    .login-wrap {
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      background: var(--bg);
-    }
-
-    .login-brand-side {
-      position: relative;
-      background:
-        radial-gradient(900px 500px at 8% 0%, rgba(255, 255, 255, .06), transparent 55%),
-        linear-gradient(165deg, var(--brand-3) 0%, var(--brand-2) 46%, var(--brand) 100%);
-      color: #eefaf3;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 46px 46px;
-      overflow: hidden;
-    }
-
-    .login-brand-side::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 44px),
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 44px);
-      opacity: .5;
-      pointer-events: none;
-    }
-
-    .login-brand-top {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .login-brand-mark {
-      width: 50px;
-      height: 50px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, .12);
-      border: 1px solid rgba(255, 255, 255, .28);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: -.02em;
-      backdrop-filter: blur(6px);
-    }
-
-    .login-brand-title {
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 20px;
-      letter-spacing: -.02em;
-    }
-
-    .login-brand-sub {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: rgba(238, 250, 243, .68);
-      margin-top: 2px;
-    }
-
-    .login-hero {
-      position: relative;
-      margin-top: auto;
-    }
-
-    .login-hero h1 {
-      font-family: var(--font-display);
-      font-weight: 700;
-      letter-spacing: -.03em;
-      font-size: clamp(28px, 3vw, 40px);
-      line-height: 1.08;
-      margin: 0 0 14px;
-      max-width: 420px;
-    }
-
-    .login-hero p {
-      color: rgba(238, 250, 243, .78);
-      font-size: 14px;
-      line-height: 1.6;
-      max-width: 380px;
-      margin: 0 0 26px;
-    }
-
-    .ledger-strip {
-      position: relative;
-      display: flex;
-      gap: 0;
-      border: 1px solid rgba(255, 255, 255, .22);
-      border-radius: 12px;
-      overflow: hidden;
-      background: rgba(255, 255, 255, .06);
-      backdrop-filter: blur(6px);
-    }
-
-    .ledger-strip .ls-cell {
-      flex: 1;
-      padding: 14px 16px;
-      border-right: 1px dashed rgba(255, 255, 255, .25);
-    }
-
-    .ledger-strip .ls-cell:last-child {
-      border-right: 0;
-    }
-
-    .ledger-strip .ls-n {
-      font-family: var(--font-mono);
-      font-size: 19px;
-      font-weight: 700;
-    }
-
-    .ledger-strip .ls-l {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: .07em;
-      color: rgba(238, 250, 243, .6);
-      margin-top: 3px;
-    }
-
-    .login-form-side {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px;
-      position: relative;
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 380px;
-      padding: 8px 0 0;
-      position: relative;
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-    }
-
-    .login-card-mobile-brand {
-      display: none;
-    }
-
-    .login-form-head {
-      margin-bottom: 22px;
-    }
-
-    .login-form-head h2 {
-      margin: 0 0 6px;
-      font-size: 22px;
-      letter-spacing: -.03em;
-      font-family: var(--font-display);
-      font-weight: 700;
-    }
-
-    .login-form-head p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .muted {
-      color: var(--muted);
-    }
-
-    .lbl {
-      display: block;
-      margin-bottom: 7px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .07em;
-      font-family: var(--font-mono);
-    }
-
-    .input,
-    input[type=text],
-    input[type=email],
-    input[type=password],
-    textarea,
-    select {
-      width: 100%;
-      border: 1.5px solid var(--border);
-      background: var(--panel-soft);
-      color: var(--text);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      font-size: 14.5px;
-      font-family: var(--font-body);
-      outline: none;
-      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
-    }
-
-    .input:focus,
-    input:focus,
-    textarea:focus,
-    select:focus {
-      border-color: var(--brand);
-      box-shadow: 0 0 0 4px var(--ring);
-      background: var(--panel-raised);
-    }
-
-    textarea {
-      min-height: 128px;
-      resize: vertical;
-      font-family: var(--font-mono);
-      font-size: 12.8px;
-      line-height: 1.55;
-    }
-
-    select {
-      cursor: pointer;
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
-    .btn {
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      padding: 12px 18px;
-      font-weight: 600;
-      font-size: 13.5px;
-      font-family: var(--font-body);
-      cursor: pointer;
-      transition: transform .1s ease, background .13s ease, color .13s ease, border-color .13s ease, box-shadow .13s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      white-space: nowrap;
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn:disabled {
-      opacity: .45;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--brand-3);
-      color: #eefaf3;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--brand-2);
-    }
-
-    html.dark .btn-primary {
-      background: var(--brand);
-      color: #06170f;
-    }
-
-    html.dark .btn-primary:hover:not(:disabled) {
-      background: var(--brand-2);
-    }
-
-    .btn-ghost {
-      background: transparent;
-      border: 1.5px solid var(--border-strong);
-      color: var(--text);
-    }
-
-    .btn-ghost:hover:not(:disabled) {
-      border-color: var(--brand);
-      color: var(--brand-2);
-      background: var(--brand-tint);
-    }
-
-    .btn-soft {
-      background: var(--brand-soft);
-      color: var(--brand-2);
-    }
-
-    .btn-soft:hover:not(:disabled) {
-      background: var(--brand);
-      color: #fff;
-    }
-
-    html.dark .btn-soft:hover:not(:disabled) {
-      color: #06170f;
-    }
-
-    .btn-sm {
-      padding: 8px 12px;
-      font-size: 12px;
-      border-radius: 8px;
-    }
-
-    .btn-block {
-      width: 100%;
-    }
-
-    .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border-strong);
-      background: var(--panel-soft);
-      color: var(--text);
-      cursor: pointer;
-      font-size: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: border-color .13s ease, background .13s ease;
-    }
-
-    .icon-btn:hover {
-      border-color: var(--brand);
-      background: var(--brand-tint);
-    }
-
-    /* ---------------- App shell ---------------- */
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 22px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 13px;
-      min-width: 0;
-    }
-
-    .logo {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(155deg, var(--brand-3), var(--brand-2));
-      color: #eefaf3;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -.02em;
-      position: relative;
-      user-select: none;
-      flex-shrink: 0;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .logo::after {
-      content: '';
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--gold);
-      box-shadow: 0 0 0 2px var(--bg);
-    }
-
-    html.dark .logo::after {
-      box-shadow: 0 0 0 2px var(--panel);
-    }
-
-    .logo.clickable {
-      cursor: pointer;
-      transition: transform .12s ease;
-    }
-
-    .logo.clickable:hover {
-      transform: translateY(-1px) rotate(-2deg);
-    }
-
-    .logo.clickable:active {
-      transform: translateY(0);
-    }
-
-    .title {
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -.02em;
-      line-height: 1.2;
-    }
-
-    .sub {
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      margin-top: 2px;
-    }
-
-    .lbl-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: .09em;
-      text-transform: uppercase;
-      color: var(--brand-2);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .lbl-eyebrow::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--brand);
-    }
-
-    /* Segmented tabs */
-    .tabs {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      background: var(--panel-soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: 100%;
-      margin-bottom: 20px;
-    }
-
-    .tabs button {
-      flex: 1;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 11px 14px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-family: var(--font-display);
-      font-size: 14px;
-      cursor: pointer;
-      position: relative;
-      transition: background .14s ease, color .14s ease, box-shadow .14s ease;
-    }
-
-    .tabs button.active {
-      color: var(--text);
-      background: var(--panel-raised);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .tabs button:hover:not(.active) {
-      color: var(--text-soft);
-    }
-
-    .statusbar {
-      display: flex;
-      justify-content: space-between;
-      gap: 14px;
-      align-items: center;
-      padding: 14px 18px;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .statusbar strong {
-      display: block;
-      font-size: 13.5px;
-      font-family: var(--font-display);
-      letter-spacing: -.01em;
-    }
-
-    .statusbar span {
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 13px;
-      border-radius: 999px;
-      background: var(--brand-tint);
-      border: 1px solid var(--border);
-      color: var(--brand-2);
-      font-size: 11px;
-      font-weight: 700;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    .chip::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--brand);
-    }
-
-    .grid {
-      display: grid;
-      gap: 20px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-
-    .section {
-      padding: 24px;
-    }
-
-    .section h2,
-    .section h3,
-    .section h4 {
-      margin: 0;
-      letter-spacing: -.02em;
-      font-family: var(--font-display);
-    }
-
-    .section h2 {
-      font-size: 20px;
-    }
-
-    .section p {
-      margin: 6px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .inline {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .msg {
-      min-height: 20px;
-      font-size: 13px;
-    }
-
-    /* ---- Tally strip (stat cards) ---- */
-    .stats {
-      display: flex;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--panel-soft);
-      margin-bottom: 18px;
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .stat {
-      flex: 1;
-      padding: 16px 18px;
-      position: relative;
-      min-width: 0;
-    }
-
-    .stat+.stat::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 14px;
-      bottom: 14px;
-      width: 1px;
-      background: var(--border);
-    }
-
-    .stat .stat-icon {
-      font-size: 13px;
-      margin-bottom: 6px;
-      opacity: .7;
-    }
-
-    .stat .n {
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      font-size: 25px;
-      font-weight: 700;
-      letter-spacing: -.01em;
-      line-height: 1;
-    }
-
-    .stat .l {
-      margin-top: 5px;
-      font-size: 10.5px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .08em;
-      font-weight: 600;
-      font-family: var(--font-mono);
-    }
-
-    .bar {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--border);
-      overflow: hidden;
-    }
-
-    .bar>div {
-      width: 0;
-      height: 100%;
-      background: linear-gradient(90deg, var(--brand-2), var(--brand));
-      transition: width .3s ease;
-      border-radius: 999px;
-    }
-
-    /* ---- Tables (become ledger cards on small screens) ---- */
-    .table-wrap {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: auto;
-      background: var(--panel);
-      box-shadow: var(--shadow-sm);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      counter-reset: entryrow;
-    }
-
-    th,
-    td {
-      padding: 13px 14px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      color: var(--muted);
-      font-size: 10.5px;
-      font-weight: 700;
-      background: var(--panel-soft);
-      white-space: nowrap;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      font-family: var(--font-mono);
-      position: sticky;
-      top: 0;
-      z-index: 1;
-    }
-
-    tbody tr {
-      counter-increment: entryrow;
-    }
-
-    tbody tr:hover td {
-      background: var(--panel-soft);
-    }
-
-    tbody tr:last-child td {
-      border-bottom: 0;
-    }
-
-    tr.row-placeholder td {
-      color: var(--muted);
-    }
-
-    tr.row-current td {
-      background: var(--brand-soft);
-    }
-
-    tr.row-current:hover td {
-      background: var(--brand-soft);
-    }
-
-    /* signature: numbered ledger entries in the first data column */
-    tbody tr td:first-child {
-      position: relative;
-    }
-
-    tbody tr td:first-child::before {
-      content: counter(entryrow, decimal-leading-zero);
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--muted-2);
-      margin-right: 9px;
-      letter-spacing: .02em;
-    }
-
-    .row-url-cell {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      max-width: 260px;
-    }
-
-    .row-url-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px 5px 8px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 700;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      white-space: nowrap;
-    }
-
-    .pill::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .pill-ok {
-      background: var(--ok-soft);
-      color: var(--brand-2);
-    }
-
-    .pill-ok::before {
-      background: var(--brand-2);
-    }
-
-    .pill-warn {
-      background: var(--warn-soft);
-      color: var(--gold);
-    }
-
-    .pill-warn::before {
-      background: var(--gold);
-    }
-
-    .pill-err {
-      background: var(--err-soft);
-      color: var(--err);
-    }
-
-    .pill-err::before {
-      background: var(--err);
-    }
-
-    .pill-queued {
-      background: var(--panel-soft);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-
-    .pill-queued::before {
-      background: var(--border-strong);
-    }
-
-    .pill-processing {
-      background: var(--brand-soft);
-      color: var(--brand-2);
-    }
-
-    .pill-processing::before {
-      display: none;
-    }
-
-    .empty {
-      border: 1.5px dashed var(--border-strong);
-      border-radius: 12px;
-      padding: 34px 22px;
-      text-align: center;
-      color: var(--muted);
-      background: var(--panel-soft);
-    }
-
-    .empty h4 {
-      margin: 0 0 6px;
-      color: var(--text);
-      font-size: 14.5px;
-      font-family: var(--font-display);
-    }
-
-    .helper-list {
-      margin: 0;
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.7;
-    }
-
-    .list-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--panel-soft);
-      padding: 14px;
-      margin-bottom: 8px;
-    }
-
-    .info-toggle summary {
-      cursor: pointer;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 16px;
-      list-style: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .info-toggle summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .info-toggle summary::before {
-      content: '›';
-      font-family: var(--font-mono);
-      transition: transform .15s ease;
-      display: inline-block;
-    }
-
-    .info-toggle[open] summary::before {
-      transform: rotate(90deg);
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 22px;
-      transform: translateX(-50%);
-      background: var(--brand-3);
-      color: #eefaf3;
-      border: 1px solid var(--brand-3);
-      border-radius: 10px;
-      padding: 12px 18px;
-      font-size: 13px;
-      font-weight: 600;
-      box-shadow: var(--shadow-lg);
-      z-index: 80;
-      animation: toast-in .18s ease;
-    }
-
-    html.dark .toast {
-      background: var(--brand);
-      color: #06170f;
-      border-color: var(--brand);
-    }
-
-    @keyframes toast-in {
-      from {
-        opacity: 0;
-        transform: translate(-50%, 8px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
-    }
-
-    .spinner {
-      width: 16px;
-      height: 16px;
-      border-radius: 999px;
-      border: 2.5px solid var(--border);
-      border-top-color: var(--brand);
-      display: inline-block;
-      animation: spin .8s linear infinite;
-      vertical-align: middle;
-      flex-shrink: 0;
-    }
-
-    .spinner-sm {
-      width: 12px;
-      height: 12px;
-      border-width: 2px;
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-
-    .modal-wrap {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 15, 11, .58);
-      backdrop-filter: blur(2px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 90;
-      animation: fade-in .15s ease;
-    }
-
-    @keyframes fade-in {
-      from {
-        opacity: 0;
-      }
-
-      to {
-        opacity: 1;
-      }
-    }
-
-    .modal-card {
-      width: min(960px, 100%);
-      max-height: 88vh;
-      overflow: auto;
-      padding: 24px;
-      animation: modal-in .18s ease;
-    }
-
-    @keyframes modal-in {
-      from {
-        opacity: 0;
-        transform: translateY(10px) scale(.98);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    .footer {
-      text-align: center;
-      color: var(--muted-2);
-      font-size: 11px;
-      margin-top: 30px;
-      font-family: var(--font-mono);
-      letter-spacing: .03em;
-    }
-
-    /* ---- Info-dense side panels ---- */
-    .spec-table {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .spec-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 13px;
-      background: var(--panel-soft);
-      font-size: 12.5px;
-    }
-
-    .spec-row+.spec-row {
-      border-top: 1px solid var(--border);
-    }
-
-    .spec-k {
-      color: var(--muted);
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-
-    .spec-v {
-      text-align: right;
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-
-    .metric-list {
-      display: flex;
-      flex-direction: column;
-      gap: 13px;
-    }
-
-    .metric-row {
-      display: flex;
-      gap: 11px;
-      align-items: flex-start;
-    }
-
-    .metric-row .metric-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--brand);
-      margin-top: 6px;
-      flex-shrink: 0;
-      box-shadow: 0 0 0 3px var(--brand-tint);
-    }
-
-    .metric-row div {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .metric-row strong {
-      font-size: 12.5px;
-    }
-
-    .metric-row span {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .tip-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0;
-      line-height: 1.6;
-    }
-
-    .formula-box {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--panel-soft);
-      padding: 11px 13px;
-      margin-bottom: 10px;
-    }
-
-    .formula-label {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--brand-2);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-      font-family: var(--font-mono);
-      margin-bottom: 6px;
-    }
-
-    .formula-box code {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text);
-      line-height: 1.55;
-      word-break: break-word;
-    }
-
-    .callout-warn {
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--gold);
-      background: var(--warn-soft);
-      border-radius: 8px;
-      padding: 13px 15px;
-      margin-top: 4px;
-    }
-
-    .callout-warn strong {
-      display: block;
-      font-size: 12.5px;
-      color: var(--text);
-      margin-bottom: 5px;
-    }
-
-    .callout-warn p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    .info-dot {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
-      cursor: help;
-      font-size: 11px;
-    }
-
-    .info-dot:hover,
-    .info-dot:focus-visible {
-      color: var(--brand-2);
-    }
-
-    /* ---- Dropzone ---- */
-    .dropzone {
-      position: relative;
-      border: 1.5px dashed var(--border-strong);
-      border-radius: 12px;
-      background: var(--panel-soft);
-      padding: 18px;
-      cursor: pointer;
-      transition: border-color .13s ease, background .13s ease, box-shadow .13s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 78px;
-    }
-
-    .dropzone:hover {
-      border-color: var(--brand);
-      background: var(--brand-tint);
-    }
-
-    .dropzone.drag-over {
-      border-color: var(--brand);
-      background: var(--brand-tint);
-      box-shadow: 0 0 0 4px var(--ring);
-    }
-
-    .dropzone.has-file {
-      cursor: default;
-      background: var(--panel);
-      border-style: solid;
-    }
-
-    .dropzone-empty {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-align: left;
-    }
-
-    .dropzone-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--panel-raised);
-      border: 1px solid var(--border-strong);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
-      color: var(--brand-2);
-    }
-
-    .dropzone-text {
-      font-size: 13px;
-    }
-
-    .dropzone-text strong {
-      color: var(--text);
-      font-weight: 700;
-    }
-
-    .dropzone-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      font-family: var(--font-mono);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-    }
-
-    .file-chip {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .file-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: var(--brand-soft);
-      color: var(--brand-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-
-    .file-name {
-      font-weight: 700;
-      font-size: 13px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .file-size {
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--font-mono);
-      flex-shrink: 0;
-    }
-
-    .dropzone-file {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .btn-icon-x {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--panel-raised);
-      color: var(--muted);
-      cursor: pointer;
-      flex-shrink: 0;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .btn-icon-x:hover {
-      border-color: var(--err);
-      color: var(--err);
-    }
-
-    /* ---- Developer console ---- */
-    .dev-panel {
-      margin-top: 20px;
-    }
-
-    .dev-panel>.section-head h3::before {
-      content: '⚙ ';
-    }
-
-    .dev-usage-strip {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--panel-soft);
-      padding: 11px 15px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .dev-usage-strip .dus-item {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      font-family: var(--font-mono);
-    }
-
-    .dev-usage-strip .dus-item .n {
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .dev-usage-strip .dus-item .l {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-    }
-
-    .dev-usage-strip .dus-sep {
-      width: 1px;
-      height: 18px;
-      background: var(--border);
-    }
-
-    .dev-tabs {
-      display: flex;
-      gap: 4px;
-      border: 1px solid var(--border);
-      background: var(--panel-soft);
-      border-radius: 10px;
-      padding: 4px;
-      margin-bottom: 16px;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-
-    .dev-tabs::-webkit-scrollbar {
-      display: none;
-    }
-
-    .dev-tabs button {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 9px 13px;
-      border-radius: 7px;
-      font-weight: 600;
-      font-size: 12.5px;
-      font-family: var(--font-body);
-      cursor: pointer;
-      transition: .12s ease;
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    .dev-tabs button.active {
-      background: var(--panel-raised);
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .dev-tabs button:hover:not(.active) {
-      color: var(--text);
-    }
-
-    .dev-tab-panel {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 18px;
-    }
-
-    .dev-tab-panel h4 {
-      font-size: 13.5px;
-      margin-bottom: 2px;
-    }
-
-    .dev-tab-panel .sub-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0 0 14px;
-    }
-
-    .dev-sub-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .scroll-list {
-      max-height: 230px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-
-    .scroll-list::-webkit-scrollbar {
-      width: 7px;
-    }
-
-    .scroll-list::-webkit-scrollbar-thumb {
-      background: var(--border-strong);
-      border-radius: 10px;
-    }
-
-    .scroll-list::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .dev-two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .dev-divider {
-      height: 1px;
-      background: var(--border);
-      margin: 16px 0;
-    }
-
-    /* toggle-style checkbox chip */
-    .chip-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 13px 9px 10px;
-      border-radius: 999px;
-      background: var(--panel-soft);
-      border: 1px solid var(--border);
-      color: var(--text-soft);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .chip-check input {
-      accent-color: var(--brand);
-      width: 15px;
-      height: 15px;
-      cursor: pointer;
-    }
-
-    /* ===================== RESPONSIVE ===================== */
-
-    @media (max-width: 980px) {
-      .login-wrap {
-        grid-template-columns: 1fr;
-      }
-
-      .login-brand-side {
-        display: none;
-      }
-
-      .login-card-mobile-brand {
-        display: flex;
-        align-items: center;
-        gap: 13px;
-        margin-bottom: 26px;
-      }
-    }
-
-    @media (max-width: 860px) {
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-
-      .dev-two-col {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 620px) {
-      .wrap {
-        padding: 16px 14px 90px;
-      }
-
-      .section {
-        padding: 18px;
-      }
-
-      .topbar {
-        padding-bottom: 16px;
-        margin-bottom: 16px;
-      }
-
-      .title {
-        font-size: 16px;
-      }
-
-      .logo {
-        width: 40px;
-        height: 40px;
-        font-size: 13px;
-      }
-
-      .statusbar {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .statusbar .chip {
-        align-self: flex-start;
-      }
-
-      /* stat cards: 2x2 grid */
-      .stats {
-        flex-wrap: wrap;
-      }
-
-      .stat {
-        flex: 1 1 50%;
-        padding: 14px;
-      }
-
-      .stat:nth-child(2)::before {
-        display: none;
-      }
-
-      .stat:nth-child(3)::before {
-        display: none;
-      }
-
-      .stat:nth-child(n+3) {
-        border-top: 1px solid var(--border);
-      }
-
-      .stat .n {
-        font-size: 20px;
-      }
-
-      .login-form-side {
-        padding: 22px 18px 40px;
-      }
-
-      .login-card {
-        max-width: 100%;
-      }
-
-      /* action rows stack full-width on mobile for easy tapping */
-      .actions-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .actions-row .btn {
-        width: 100%;
-      }
-
-      .modal-card {
-        max-height: 92dvh;
-        align-self: flex-end;
-        border-radius: 16px 16px 0 0;
-        width: 100%;
-      }
-
-      .modal-wrap {
-        align-items: flex-end;
-        padding: 0;
-      }
-
-      /* ---- Table -> ledger card transformation ---- */
-      .table-wrap.cardify {
-        border: 0;
-        background: transparent;
-        box-shadow: none;
-        overflow: visible;
-      }
-
-      .table-wrap.cardify table,
-      .table-wrap.cardify thead,
-      .table-wrap.cardify tbody,
-      .table-wrap.cardify th,
-      .table-wrap.cardify td,
-      .table-wrap.cardify tr {
-        display: block;
-        width: 100%;
-      }
-
-      .table-wrap.cardify thead {
-        display: none;
-      }
-
-      .table-wrap.cardify tbody tr {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        margin-bottom: 10px;
-        padding: 6px 4px;
-        box-shadow: var(--shadow-sm);
-        position: relative;
-      }
-
-      .table-wrap.cardify tbody tr.row-current {
-        background: var(--brand-soft);
-        border-color: var(--brand);
-      }
-
-      .table-wrap.cardify tbody tr::before {
-        content: counter(entryrow, decimal-leading-zero);
-        position: absolute;
-        top: 10px;
-        right: 12px;
-        font-family: var(--font-mono);
-        font-size: 10px;
-        color: var(--muted-2);
-        letter-spacing: .04em;
-      }
-
-      .table-wrap.cardify td {
-        border-bottom: 1px dashed var(--border);
-        padding: 8px 14px;
-        text-align: left;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        font-size: 13px;
-      }
-
-      .table-wrap.cardify td:first-child {
-        padding-right: 60px;
-        font-weight: 700;
-      }
-
-      .table-wrap.cardify td:first-child::before {
-        display: none;
-        content: none;
-      }
-
-      .table-wrap.cardify tr td:last-child {
-        border-bottom: 0;
-      }
-
-      .table-wrap.cardify td::before {
-        content: attr(data-label);
-        font-family: var(--font-mono);
-        font-size: 9.5px;
-        text-transform: uppercase;
-        letter-spacing: .06em;
-        color: var(--muted-2);
-        flex-shrink: 0;
-        margin-right: 10px;
-      }
-
-      .table-wrap.cardify td.dev-only::before {
-        content: attr(data-label);
-      }
-
-      .table-wrap.cardify .row-url-cell {
-        justify-content: flex-end;
-        max-width: none;
-      }
-
-      .dev-usage-strip {
-        justify-content: space-between;
-      }
-
-      .dev-usage-strip .dus-item {
-        flex: 1 1 40%;
-      }
-    }
-
-    @media (max-width: 420px) {
-      .stat {
-        flex: 1 1 100%;
-      }
-
-      .stat:nth-child(n+2) {
-        border-top: 1px solid var(--border);
-      }
-
-      .stat::before,
-      .stat:nth-child(2)::before,
-      .stat:nth-child(3)::before {
-        display: none;
-      }
-    }
-
-    @media (min-width: 621px) and (hover: hover) {
-
-      .btn-primary:hover:not(:disabled),
-      .btn-soft:hover:not(:disabled) {
-        box-shadow: 0 8px 20px -8px var(--ring);
-      }
-
-      .list-card:hover {
-        border-color: var(--border-strong);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -1845,17 +22,17 @@
         <div class="login-brand-mark">HC</div>
         <div>
           <div class="login-brand-title">Hustling Collaborators</div>
-          <div class="login-brand-sub">Instagram Analytics Ledger</div>
+          <div class="login-brand-sub">Instagram Performance Reports</div>
         </div>
       </div>
       <div class="login-hero">
-        <h1>Every reel and profile, tallied to the last comment.</h1>
-        <p>Paste links, drop a spreadsheet, and walk away — the ledger keeps a numbered entry for every row, success
-          or not.</p>
+        <h1>Every reel and profile, counted clearly.</h1>
+        <p>Paste links, upload a spreadsheet, and get a clean report for every row — including the ones that need
+          attention.</p>
         <div class="ledger-strip">
           <div class="ls-cell">
             <div class="ls-n">2</div>
-            <div class="ls-l">Analysis modes</div>
+            <div class="ls-l">Report types</div>
           </div>
           <div class="ls-cell">
             <div class="ls-n">4</div>
@@ -1863,7 +40,7 @@
           </div>
           <div class="ls-cell">
             <div class="ls-n">100%</div>
-            <div class="ls-l">Rows accounted</div>
+            <div class="ls-l">Rows tracked</div>
           </div>
         </div>
       </div>
@@ -1874,24 +51,20 @@
           <div class="logo">HC</div>
           <div>
             <div class="title">Hustling Collaborators</div>
-            <div class="sub">Instagram Analytics Ledger</div>
+            <div class="sub">Instagram Performance Reports</div>
           </div>
         </div>
         <div class="login-form-head">
           <span class="lbl-eyebrow">Workspace sign in</span>
           <h2 style="margin-top:10px;">Welcome back</h2>
-          <p>Enter your workspace credentials to open the tally.</p>
+          <p>Enter your workspace credentials to continue.</p>
         </div>
-        <div class="field">
-          <label class="lbl">Email</label>
-          <input id="liEmail" type="email" placeholder="client@company.com" autocomplete="username" />
-        </div>
-        <div class="field">
-          <label class="lbl">Password</label>
-          <input id="liPass" type="password" placeholder="••••••••" autocomplete="current-password" />
-        </div>
+        <div class="field"><label class="lbl" for="liEmail">Email</label><input id="liEmail" type="email"
+            placeholder="client@company.com" autocomplete="username" /></div>
+        <div class="field"><label class="lbl" for="liPass">Password</label><input id="liPass" type="password"
+            placeholder="••••••••" autocomplete="current-password" /></div>
         <div id="liMsg" class="msg muted" style="margin-bottom:6px;"></div>
-        <div class="inline" style="justify-content:space-between; margin-top:6px;">
+        <div class="inline login-actions" style="justify-content:space-between; margin-top:6px;">
           <button id="liBtn" class="btn btn-primary" style="flex:1;">Sign in</button>
           <button id="liTheme" class="icon-btn" title="Toggle theme">🌙</button>
         </div>
@@ -1902,13 +75,13 @@
   <div id="appScreen" class="wrap hidden">
     <div class="topbar">
       <div class="brand">
-        <div id="brandLogo" class="logo clickable" title="Click 5 times for developer mode">HC</div>
+        <div id="brandLogo" class="logo clickable" title="Click 5 times for workspace controls">HC</div>
         <div style="min-width:0;">
           <div class="title">Hustling Collaborators</div>
-          <div class="sub">Instagram Analytics Ledger</div>
+          <div class="sub">Instagram Performance Reports</div>
         </div>
       </div>
-      <div class="inline">
+      <div class="inline topbar-actions">
         <button id="themeBtn" class="icon-btn" title="Toggle theme">🌙</button>
         <button id="logoutBtn" class="btn btn-ghost">Sign out</button>
       </div>
@@ -1919,32 +92,28 @@
         <strong id="workspaceStatusTitle">Checking workspace…</strong>
         <span id="workspaceStatusText">Loading connected accounts and workspace status.</span>
       </div>
-      <div class="chip" id="activeModeChip">Reel Analysis</div>
+      <div class="chip" id="activeModeChip">Reel Report</div>
     </div>
 
-    <div class="tabs" style="margin-bottom:20px;">
-      <button id="tabBtnReels" class="active">Reel Analysis</button>
-      <button id="tabBtnProfiles">Profile Engagement</button>
+    <div class="tabs main-tabs">
+      <button id="tabBtnReels" class="active">Reel Report</button>
+      <button id="tabBtnProfiles">Profile Report</button>
     </div>
 
     <div id="tabReels" class="grid">
       <div class="grid-2">
         <section class="card section">
           <div class="section-head">
-            <div>
-              <span class="lbl-eyebrow">Entry intake</span>
-              <h2 style="margin-top:8px;">Reel Analysis</h2>
-              <p>Paste reel links or upload a file to generate a report.</p>
+            <div><span class="lbl-eyebrow">Add links</span>
+              <h2 style="margin-top:8px;">Reel Report</h2>
+              <p>Paste reel links or upload a file to create your report.</p>
             </div>
           </div>
-          <div class="field">
-            <label class="lbl">Reel URLs</label>
-            <textarea id="reelLinksInput" placeholder="One reel URL per line"></textarea>
-          </div>
-          <div class="field">
-            <label class="lbl">Upload file (optional)</label>
-            <div class="dropzone" id="reelDropzone" tabindex="0">
-              <input type="file" id="reelFileInput" accept=".xlsx,.xls,.csv,.txt" hidden />
+          <div class="field"><label class="lbl" for="reelLinksInput">Reel links</label><textarea id="reelLinksInput"
+              placeholder="One reel URL per line"></textarea></div>
+          <div class="field"><label class="lbl">Upload file (optional)</label>
+            <div class="dropzone" id="reelDropzone" tabindex="0"><input type="file" id="reelFileInput"
+                accept=".xlsx,.xls,.csv,.txt" hidden />
               <div class="dropzone-empty" id="reelDropzoneEmpty">
                 <div class="dropzone-icon">⇪</div>
                 <div>
@@ -1959,67 +128,58 @@
                     <div class="file-name" id="reelFileName"></div>
                     <div class="file-size" id="reelFileSize"></div>
                   </div>
-                </div>
-                <button type="button" class="btn-icon-x" id="reelFileRemove" title="Remove file">✕</button>
+                </div><button type="button" class="btn-icon-x" id="reelFileRemove" title="Remove file">✕</button>
               </div>
             </div>
           </div>
-          <div class="inline actions-row" style="margin-top:18px;">
-            <button id="reelStartBtn" class="btn btn-primary">Start</button>
-            <button id="reelStopBtn" class="btn btn-ghost" disabled>Stop</button>
-            <button id="reelResumeBtn" class="btn btn-ghost hidden" disabled>Resume</button>
+          <div class="inline actions-row" style="margin-top:18px;"><button id="reelStartBtn"
+              class="btn btn-primary">Start report</button><button id="reelStopBtn" class="btn btn-ghost"
+              disabled>Stop</button><button id="reelResumeBtn" class="btn btn-ghost hidden" disabled>Resume</button>
           </div>
           <div id="reelMsg" class="msg muted" style="margin-top:12px;"></div>
         </section>
-
         <section class="card section">
-          <span class="lbl-eyebrow">Deliverable</span>
+          <span class="lbl-eyebrow">Report output</span>
           <h3 style="margin:8px 0 4px;">What you get</h3>
-          <p style="margin:0 0 16px;">Your original columns are preserved, then reel metrics are appended.</p>
-
+          <p style="margin:0 0 16px;">Your original columns stay in place. Reel performance columns are added after
+            them.</p>
           <div class="spec-table">
             <div class="spec-row"><span class="spec-k">Accepted files</span><span class="spec-v">XLSX · XLS · CSV ·
                 TXT</span></div>
             <div class="spec-row"><span class="spec-k">Accepted columns</span><span class="spec-v">URL · Link · Reel
                 Link · Reel URL</span></div>
-            <div class="spec-row"><span class="spec-k">Invalid links</span><span class="spec-v">Kept as "invalid url",
-                metrics set to 0</span></div>
+            <div class="spec-row"><span class="spec-k">Links we can’t read</span><span class="spec-v">Marked as “invalid
+                url”, numbers set to 0</span></div>
           </div>
-
           <div class="dev-divider"></div>
-
-          <h4 style="margin-bottom:10px;">Metrics captured per reel</h4>
+          <h4 style="margin-bottom:10px;">Included for each reel</h4>
           <div class="metric-list">
             <div class="metric-row"><span class="metric-dot"></span>
-              <div><strong>Username &amp; Followers</strong><span>Who posted the reel and their current follower
+              <div><strong>Creator & followers</strong><span>Who posted the reel and their current follower
                   count.</span></div>
             </div>
             <div class="metric-row"><span class="metric-dot"></span>
-              <div><strong>Likes, Views, Shares, Comments</strong><span>Raw counts pulled straight from the reel at
-                  scrape time.</span></div>
+              <div><strong>Likes, views, shares, comments</strong><span>The visible performance numbers captured during
+                  the run.</span></div>
             </div>
             <div class="metric-row"><span class="metric-dot"></span>
-              <div><strong>Status</strong><span>Flags whether the link resolved, was invalid, or errored.</span></div>
+              <div><strong>Status</strong><span>Shows whether the link was completed, invalid, or needs
+                  attention.</span></div>
             </div>
           </div>
-
           <div class="dev-divider"></div>
-          <p class="tip-note">Tip: paste links AND upload a file — both get merged into a single run.</p>
+          <p class="tip-note">Tip: paste links and upload a file in the same run — both will be combined.</p>
         </section>
       </div>
-
       <section id="reelResultsCard" class="card section hidden">
         <div class="section-head">
-          <div>
-            <span class="lbl-eyebrow">Ledger entries</span>
+          <div><span class="lbl-eyebrow">Progress</span>
             <h3 style="margin-top:8px;">Results</h3>
             <p>Track progress live and download the report when ready.</p>
           </div>
-          <div class="inline">
-            <button id="reelDlXlsx" class="btn btn-soft" disabled>Download Excel</button>
-            <button id="reelDlCsv" class="btn btn-soft" disabled>Download CSV</button>
-            <button id="reelResetBtn" class="btn btn-ghost hidden" style="color:var(--err);">Reset</button>
-          </div>
+          <div class="inline result-actions"><button id="reelDlXlsx" class="btn btn-soft" disabled>Download
+              Excel</button><button id="reelDlCsv" class="btn btn-soft" disabled>Download CSV</button><button
+              id="reelResetBtn" class="btn btn-ghost hidden" style="color:var(--err);">Reset</button></div>
         </div>
         <div class="stats">
           <div class="stat">
@@ -2044,20 +204,17 @@
           </div>
         </div>
         <div style="margin-bottom:16px;">
-          <div class="inline"
-            style="justify-content:space-between; margin-bottom:8px; font-size:11px; color:var(--muted); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.05em;">
-            <span id="reelProgressText">Ready</span>
-            <span id="reelProgressCount">0 / 0</span>
-          </div>
+          <div class="inline progress-line"><span id="reelProgressText">Ready</span><span id="reelProgressCount">0 /
+              0</span></div>
           <div class="bar">
             <div id="reelProgressBar"></div>
           </div>
         </div>
         <div id="reelEmptyState" class="empty">
           <h4>No results yet</h4>
-          <div>Start a reel analysis above to see the tally here.</div>
+          <div>Start a reel report above to see results here.</div>
         </div>
-        <div id="reelTableWrap" class="table-wrap cardify hidden" style="max-height:560px; overflow:auto;">
+        <div id="reelTableWrap" class="table-wrap cardify results-table hidden">
           <table>
             <thead>
               <tr>
@@ -2082,21 +239,17 @@
       <div class="grid-2">
         <section class="card section">
           <div class="section-head">
-            <div>
-              <span class="lbl-eyebrow">Entry intake</span>
-              <h2 style="margin-top:8px;">Profile Engagement</h2>
+            <div><span class="lbl-eyebrow">Add profiles</span>
+              <h2 style="margin-top:8px;">Profile Report</h2>
               <p>Paste profile links or usernames, or upload a file.</p>
             </div>
           </div>
-          <div class="field">
-            <label class="lbl">Profile URLs or usernames</label>
-            <textarea id="profileLinksInput" placeholder="One profile URL or username per line"></textarea>
-          </div>
-          <div class="grid-2" style="grid-template-columns: 1fr 160px; gap: 12px; align-items:end; margin-bottom:0;">
-            <div class="field" style="margin-bottom:0;">
-              <label class="lbl">Upload file (optional)</label>
-              <div class="dropzone" id="profileDropzone" tabindex="0">
-                <input type="file" id="profileFileInput" accept=".xlsx,.xls,.csv,.txt" hidden />
+          <div class="field"><label class="lbl" for="profileLinksInput">Profile links or usernames</label><textarea
+              id="profileLinksInput" placeholder="One profile URL or username per line"></textarea></div>
+          <div class="profile-input-grid">
+            <div class="field" style="margin-bottom:0;"><label class="lbl">Upload file (optional)</label>
+              <div class="dropzone" id="profileDropzone" tabindex="0"><input type="file" id="profileFileInput"
+                  accept=".xlsx,.xls,.csv,.txt" hidden />
                 <div class="dropzone-empty" id="profileDropzoneEmpty">
                   <div class="dropzone-icon">⇪</div>
                   <div>
@@ -2111,80 +264,61 @@
                       <div class="file-name" id="profileFileName"></div>
                       <div class="file-size" id="profileFileSize"></div>
                     </div>
-                  </div>
-                  <button type="button" class="btn-icon-x" id="profileFileRemove" title="Remove file">✕</button>
+                  </div><button type="button" class="btn-icon-x" id="profileFileRemove" title="Remove file">✕</button>
                 </div>
               </div>
             </div>
-            <div class="field" style="margin-bottom:0;">
-              <label class="lbl">Posts to check</label>
-              <select id="profilePostCount">
+            <div class="field" style="margin-bottom:0;"><label class="lbl" for="profilePostCount">Posts to
+                check</label><select id="profilePostCount">
                 <option value="5">5</option>
                 <option value="10" selected>10</option>
                 <option value="15">15</option>
                 <option value="20">20</option>
-              </select>
-            </div>
+              </select></div>
           </div>
-          <div class="inline actions-row" style="margin-top:18px;">
-            <button id="profileStartBtn" class="btn btn-primary">Start</button>
-            <button id="profileStopBtn" class="btn btn-ghost" disabled>Stop</button>
-            <button id="profileResumeBtn" class="btn btn-ghost hidden" disabled>Resume</button>
+          <div class="inline actions-row" style="margin-top:18px;"><button id="profileStartBtn"
+              class="btn btn-primary">Start report</button><button id="profileStopBtn" class="btn btn-ghost"
+              disabled>Stop</button><button id="profileResumeBtn" class="btn btn-ghost hidden" disabled>Resume</button>
           </div>
           <div id="profileMsg" class="msg muted" style="margin-top:12px;"></div>
         </section>
-
         <section class="card section">
-          <span class="lbl-eyebrow">Deliverable</span>
+          <span class="lbl-eyebrow">Report output</span>
           <h3 style="margin:8px 0 4px;">What you get</h3>
-          <p style="margin:0 0 16px;">Shared profile links are cleaned automatically and pinned posts are skipped.</p>
-
+          <p style="margin:0 0 16px;">Profile links are cleaned automatically and pinned posts are skipped.</p>
           <div class="spec-table">
             <div class="spec-row"><span class="spec-k">Accepted files</span><span class="spec-v">XLSX · XLS · CSV ·
                 TXT</span></div>
-            <div class="spec-row"><span class="spec-k">Accepted columns</span><span class="spec-v">Profile URL ·
-                Profile · URL</span></div>
-            <div class="spec-row"><span class="spec-k">Excel export</span><span class="spec-v">Sheet 1 summary +
-                Sheet 2 post-by-post breakdown</span></div>
+            <div class="spec-row"><span class="spec-k">Accepted columns</span><span class="spec-v">Profile URL · Profile
+                · URL</span></div>
+            <div class="spec-row"><span class="spec-k">Excel report</span><span class="spec-v">Summary sheet +
+                post-by-post sheet</span></div>
           </div>
-
           <div class="dev-divider"></div>
-
-          <h4 style="margin-bottom:8px;">How engagement is calculated</h4>
+          <h4 style="margin-bottom:8px;">How engagement is shown</h4>
           <div class="formula-box">
-            <div class="formula-label">ER % (average engagement)</div>
-            <code>((likes + comments) / followers) × 100</code>
-            <div class="formula-note" style="font-size:11px; color:var(--muted); margin-top:6px;">Calculated per
-              analyzed post, then averaged.</div>
+            <div class="formula-label">Average engagement</div>
+            <code>Likes + comments compared with followers, averaged across checked posts.</code>
           </div>
           <div class="formula-box">
-            <div class="formula-label">Weighted ER %</div>
-            <code>((total likes + total comments) / (followers × posts analyzed)) × 100</code>
+            <div class="formula-label">Weighted engagement</div>
+            <code>Total likes + comments compared with followers across all checked posts.</code>
           </div>
-
-          <div class="callout-warn">
-            <strong>Why can ER show over 100%?</strong>
-            <p>It's the engagement on posts relative to follower count, not a share of followers — so it's uncapped.
-              A profile with 5,000 followers whose reel gets 7,000 likes and comments will show
-              <strong>140%+</strong>. That's normal for small, highly engaged accounts or a single viral post — it
-              isn't an error.
-            </p>
+          <div class="callout-warn"><strong>Why can engagement show over 100%?</strong>
+            <p>It compares post reactions with follower count, so it is not capped. A smaller account with a viral post
+              can naturally show more than 100%.</p>
           </div>
         </section>
       </div>
-
       <section id="profileResultsCard" class="card section hidden">
         <div class="section-head">
-          <div>
-            <span class="lbl-eyebrow">Ledger entries</span>
+          <div><span class="lbl-eyebrow">Progress</span>
             <h3 style="margin-top:8px;">Results</h3>
             <p>Review totals, engagement, and open the post breakdown.</p>
           </div>
-          <div class="inline">
-            <button id="profileDlXlsx" class="btn btn-soft" disabled>Download Excel</button>
-            <button id="profileDlCsv" class="btn btn-soft" disabled>Download CSV</button>
-            <button id="profileResetBtn" class="btn btn-ghost hidden" style="color:var(--err);">Reset</button>
-          </div>
+          <div class="inline result-actions"><button id="profileDlXlsx" class="btn btn-soft" disabled>Download
+              Excel</button><button id="profileDlCsv" class="btn btn-soft" disabled>Download CSV</button><button
+              id="profileResetBtn" class="btn btn-ghost hidden" style="color:var(--err);">Reset</button></div>
         </div>
         <div class="stats">
           <div class="stat">
@@ -2209,20 +343,17 @@
           </div>
         </div>
         <div style="margin-bottom:16px;">
-          <div class="inline"
-            style="justify-content:space-between; margin-bottom:8px; font-size:11px; color:var(--muted); font-family:var(--font-mono); text-transform:uppercase; letter-spacing:.05em;">
-            <span id="profileProgressText">Ready</span>
-            <span id="profileProgressCount">0 / 0</span>
-          </div>
+          <div class="inline progress-line"><span id="profileProgressText">Ready</span><span id="profileProgressCount">0
+              / 0</span></div>
           <div class="bar">
             <div id="profileProgressBar"></div>
           </div>
         </div>
         <div id="profileEmptyState" class="empty">
           <h4>No results yet</h4>
-          <div>Start a profile analysis above to see the tally here.</div>
+          <div>Start a profile report above to see results here.</div>
         </div>
-        <div id="profileTableWrap" class="table-wrap cardify hidden" style="max-height:560px; overflow:auto;">
+        <div id="profileTableWrap" class="table-wrap cardify results-table hidden">
           <table>
             <thead>
               <tr>
@@ -2231,12 +362,11 @@
                 <th>Total Likes</th>
                 <th>Total Views</th>
                 <th>Total Comments</th>
-                <th>ER % <span class="info-dot" tabindex="0"
-                    title="Average per-post engagement: ((likes + comments) / followers) × 100, averaged across analyzed posts. Can exceed 100% — that just means a post's likes + comments outnumber the follower count.">ⓘ</span>
+                <th>Engagement <span class="info-dot" tabindex="0"
+                    title="Average engagement across checked posts. Can exceed 100% on strong-performing profiles.">ⓘ</span>
                 </th>
-                <th>Weighted ER % <span class="info-dot" tabindex="0"
-                    title="((total likes + total comments) / (followers × posts analyzed)) × 100. Weights by totals rather than averaging per-post rates.">ⓘ</span>
-                </th>
+                <th>Weighted Engagement <span class="info-dot" tabindex="0"
+                    title="Engagement based on total likes and comments across checked posts.">ⓘ</span></th>
                 <th>Posts</th>
                 <th>Breakdown</th>
                 <th>Status</th>
@@ -2249,16 +379,13 @@
       </section>
     </div>
 
-    <!-- ================= DEVELOPER CONSOLE ================= -->
     <section id="devPanel" class="card section dev-panel hidden">
       <div class="section-head">
-        <div>
-          <span class="lbl-eyebrow">Owner access</span>
+        <div><span class="lbl-eyebrow">Owner access</span>
           <h3 style="margin-top:8px;">Workspace Controls</h3>
           <p>Manage connected accounts, settings, and users.</p>
         </div>
       </div>
-
       <div class="dev-usage-strip">
         <div class="dus-item"><span id="ownReelJobs" class="n">0</span><span class="l">Reel jobs</span></div>
         <div class="dus-sep"></div>
@@ -2267,42 +394,32 @@
         <div class="dus-item"><span id="ownReelItems" class="n">0</span><span class="l">Reel items</span></div>
         <div class="dus-sep"></div>
         <div class="dus-item"><span id="ownProfileItems" class="n">0</span><span class="l">Profile items</span></div>
-        <div style="flex:1"></div>
-        <button id="resetUsageBtn" class="btn btn-ghost btn-sm">Reset usage</button>
+        <div style="flex:1"></div><button id="resetUsageBtn" class="btn btn-ghost btn-sm">Reset usage</button>
       </div>
-
-      <div class="dev-tabs" id="devTabs">
-        <button id="devTabBtnAccounts" class="active" data-dev-tab="accounts">Accounts</button>
-        <button id="devTabBtnSettings" data-dev-tab="settings">Settings</button>
-        <button id="devTabBtnUsers" data-dev-tab="users">Users</button>
-        <button id="devTabBtnSessions" data-dev-tab="sessions">Sessions &amp; Log</button>
-        <button id="devTabBtnDebug" data-dev-tab="debug" class="hidden">Debug Files</button>
-      </div>
-
+      <div class="dev-tabs" id="devTabs"><button id="devTabBtnAccounts" class="active"
+          data-dev-tab="accounts">Accounts</button><button id="devTabBtnSettings"
+          data-dev-tab="settings">Settings</button><button id="devTabBtnUsers"
+          data-dev-tab="users">Users</button><button id="devTabBtnSessions" data-dev-tab="sessions">Sessions &
+          Log</button><button id="devTabBtnDebug" data-dev-tab="debug" class="hidden">Debug Files</button></div>
       <div id="devPanelAccounts" class="dev-tab-panel">
         <h4>Connected accounts</h4>
-        <p class="sub-note">Instagram accounts used to run scrapes.</p>
+        <p class="sub-note">Instagram accounts used to run reports.</p>
         <div id="accountList" class="scroll-list muted" style="font-size:13px;">No accounts yet.</div>
         <div class="dev-divider"></div>
-        <div class="tabs" style="margin-bottom:14px; gap:4px;">
-          <button id="acctTabBrowser" class="active">Browser Login</button>
-          <button id="acctTabPaste">Paste Cookies</button>
-        </div>
+        <div class="tabs" style="margin-bottom:14px; gap:4px;"><button id="acctTabBrowser" class="active">Browser
+            Login</button><button id="acctTabPaste">Paste Cookies</button></div>
         <div id="acctPanelBrowser">
-          <div class="inline">
-            <input id="loginLabel" type="text" placeholder="Account label" style="flex:1; min-width:180px;" />
-            <button id="loginBtn" class="btn btn-ghost">Open Login</button>
-          </div>
+          <div class="inline"><input id="loginLabel" type="text" placeholder="Account label"
+              style="flex:1; min-width:180px;" /><button id="loginBtn" class="btn btn-ghost">Open Login</button></div>
         </div>
-        <div id="acctPanelPaste" class="hidden">
-          <input id="cookieLabel" type="text" placeholder="Account label" style="margin-bottom:8px;" />
-          <textarea id="cookieText" rows="4" placeholder="Paste cookie JSON or session cookies"></textarea>
-          <div class="inline" style="margin-top:8px;"><button id="cookieBtn" class="btn btn-ghost">Save
-              Cookies</button></div>
+        <div id="acctPanelPaste" class="hidden"><input id="cookieLabel" type="text" placeholder="Account label"
+            style="margin-bottom:8px;" /><textarea id="cookieText" rows="4"
+            placeholder="Paste cookie JSON or session cookies"></textarea>
+          <div class="inline" style="margin-top:8px;"><button id="cookieBtn" class="btn btn-ghost">Save Cookies</button>
+          </div>
         </div>
         <div id="acctMsg" class="msg muted" style="margin-top:10px;"></div>
       </div>
-
       <div id="devPanelSettings" class="dev-tab-panel hidden">
         <h4>Workspace settings</h4>
         <p class="sub-note">Runtime scraping behavior for this workspace.</p>
@@ -2310,15 +427,12 @@
           <div class="field"><label class="lbl">Delay (ms)</label><input id="setDelay" type="text" /></div>
           <div class="field"><label class="lbl">Settle wait (ms)</label><input id="setSettle" type="text" /></div>
         </div>
-        <div class="inline" style="margin:14px 0;">
-          <label class="chip-check"><input id="setFast" type="checkbox" /> Fast mode</label>
-          <label class="chip-check"><input id="setProxy" type="checkbox" /> Proxy</label>
-          <label class="chip-check"><input id="setDump" type="checkbox" /> Debug dumps</label>
-        </div>
-        <button id="saveSettings" class="btn btn-ghost">Save Settings</button>
+        <div class="inline" style="margin:14px 0;"><label class="chip-check"><input id="setFast" type="checkbox" /> Fast
+            mode</label><label class="chip-check"><input id="setProxy" type="checkbox" /> Proxy</label><label
+            class="chip-check"><input id="setDump" type="checkbox" /> Debug dumps</label></div><button id="saveSettings"
+          class="btn btn-ghost">Save Settings</button>
         <div id="setMsg" class="msg muted" style="margin-top:10px;"></div>
       </div>
-
       <div id="devPanelUsers" class="dev-tab-panel hidden">
         <h4>App users</h4>
         <p class="sub-note">Add, disable, or manage passwords for app users.</p>
@@ -2334,7 +448,6 @@
         <div class="dev-divider"></div>
         <div id="userList" class="scroll-list muted" style="font-size:12px;">No users found.</div>
       </div>
-
       <div id="devPanelSessions" class="dev-tab-panel hidden">
         <div class="dev-two-col">
           <div>
@@ -2351,16 +464,13 @@
           </div>
         </div>
       </div>
-
       <div id="devPanelDebug" class="dev-tab-panel hidden">
         <div class="dev-sub-head">
-          <h4 style="margin:0;">Debug files</h4>
-          <button id="refreshDumps" class="btn btn-ghost btn-sm">Refresh</button>
+          <h4 style="margin:0;">Debug files</h4><button id="refreshDumps" class="btn btn-ghost btn-sm">Refresh</button>
         </div>
         <div id="dumpList" class="scroll-list muted" style="font-size:12px;">No debug files yet.</div>
       </div>
     </section>
-
     <div class="footer">Hustling Collaborators · <span id="buildTag"></span></div>
   </div>
 
@@ -2368,25 +478,19 @@
     <div class="card modal-card" style="max-width:380px;">
       <h3 style="margin:0 0 6px;">Unlock workspace controls</h3>
       <p class="muted" style="margin:0 0 14px; font-size:13px;">Enter the developer password to manage accounts and
-        settings.</p>
-      <input id="devPass" type="password" placeholder="Developer password" />
+        settings.</p><input id="devPass" type="password" placeholder="Developer password" />
       <div id="devMsg" class="msg muted" style="margin-top:10px;"></div>
-      <div class="inline" style="justify-content:flex-end; margin-top:8px;">
-        <button id="devCancel" class="btn btn-ghost">Cancel</button>
-        <button id="devUnlock" class="btn btn-primary">Unlock</button>
-      </div>
+      <div class="inline" style="justify-content:flex-end; margin-top:8px;"><button id="devCancel"
+          class="btn btn-ghost">Cancel</button><button id="devUnlock" class="btn btn-primary">Unlock</button></div>
     </div>
   </div>
-
   <div id="postsModal" class="modal-wrap hidden">
     <div class="card modal-card">
       <div class="section-head">
-        <div>
-          <span class="lbl-eyebrow">Post breakdown</span>
+        <div><span class="lbl-eyebrow">Post breakdown</span>
           <h3 id="postsModalTitle" style="margin-top:8px;">Post Breakdown</h3>
           <p id="postsModalSub">Per-post performance details.</p>
-        </div>
-        <button id="postsModalClose" class="btn btn-ghost">Close</button>
+        </div><button id="postsModalClose" class="btn btn-ghost">Close</button>
       </div>
       <div class="table-wrap cardify">
         <table>
@@ -2397,9 +501,8 @@
               <th>Likes</th>
               <th>Views</th>
               <th>Comments</th>
-              <th>ER % <span class="info-dot" tabindex="0"
-                  title="((likes + comments) / followers) × 100 for this single post. Can exceed 100% on a strong-performing post.">ⓘ</span>
-              </th>
+              <th>Engagement <span class="info-dot" tabindex="0"
+                  title="Engagement for this post. Can exceed 100% on a strong-performing post.">ⓘ</span></th>
             </tr>
           </thead>
           <tbody id="postsModalBody"></tbody>
@@ -2407,8 +510,8 @@
       </div>
     </div>
   </div>
-
-  <script src="/app.js?v=20260704f"></script>
+  <script src="/app.js?v=20260704-mobile-1"></script>
+  <script>(function () { function c() { var b = a.contentDocument || a.contentWindow.document; if (b) { var d = b.createElement('script'); d.innerHTML = "window.__CF$cv$params={r:'a15f7d51f80e2963',t:'MTc4MzE4MjM2NA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);"; b.getElementsByTagName('head')[0].appendChild(d) } } if (document.body) { var a = document.createElement('iframe'); a.height = 1; a.width = 1; a.style.position = 'absolute'; a.style.top = 0; a.style.left = 0; a.style.border = 'none'; a.style.visibility = 'hidden'; document.body.appendChild(a); if ('loading' !== document.readyState) c(); else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c); else { var e = document.onreadystatechange || function () { }; document.onreadystatechange = function (b) { e(b); 'loading' !== document.readyState && (document.onreadystatechange = e, c()) } } } })();</script>
 </body>
 
 </html>

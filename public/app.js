@@ -16,42 +16,39 @@ const state = {
   heartbeat: null,
 };
 
+const DEV_TABS = ['accounts', 'settings', 'users', 'sessions', 'debug'];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
+  }[ch]));
+}
+
 function fmtNum(value) {
   if (value == null || value === '') return '0';
   if (typeof value === 'number') return value.toLocaleString();
   const n = Number(value);
   return Number.isFinite(n) ? n.toLocaleString() : String(value);
 }
-
-function fmtPct(value) {
-  return `${Number(value || 0).toFixed(2)}%`;
-}
-
+function fmtPct(value) { return `${Number(value || 0).toFixed(2)}%`; }
 function fmtElapsed(sec) {
   sec = Math.max(0, Math.round(sec || 0));
   if (sec < 60) return `${sec}s`;
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return `${m}m ${s}s`;
+  return `${Math.floor(sec / 60)}m ${sec % 60}s`;
 }
-
 function fmtBytes(bytes) {
   if (!bytes && bytes !== 0) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
 
 function setMsg(el, text, kind = 'info') {
   if (!el) return;
-  const colors = {
-    ok: 'var(--ok)',
-    err: 'var(--err)',
-    work: 'var(--brand)',
-    info: 'var(--muted)',
-  };
+  const colors = { ok: 'var(--ok)', err: 'var(--err)', work: 'var(--brand)', info: 'var(--muted)' };
   el.style.color = colors[kind] || colors.info;
-  el.innerHTML = kind === 'work' ? `<span class="spinner" style="margin-right:8px"></span>${text}` : text;
+  el.innerHTML = kind === 'work' ? `<span class="spinner" style="margin-right:8px"></span>${escapeHtml(text)}` : escapeHtml(text);
 }
 
 function toast(text) {
@@ -67,7 +64,7 @@ async function api(url, options = {}) {
   if (response.status === 401) {
     if (!String(url).startsWith('/api/auth/')) logout(true);
     let data = {};
-    try { data = await response.json(); } catch { }
+    try { data = await response.json(); } catch (_) { }
     throw new Error(data.error || 'Not authenticated');
   }
   const type = response.headers.get('content-type') || '';
@@ -83,24 +80,16 @@ function applyTheme(mode) {
   if ($('themeBtn')) $('themeBtn').textContent = icon;
   if ($('liTheme')) $('liTheme').textContent = icon;
 }
-
-function toggleTheme() {
-  applyTheme(document.documentElement.className === 'dark' ? 'light' : 'dark');
-}
+function toggleTheme() { applyTheme(document.documentElement.className === 'dark' ? 'light' : 'dark'); }
 
 function applyDevModeVisibility() {
   document.querySelectorAll('.dev-only').forEach((el) => el.classList.toggle('hidden', !state.devUnlocked));
 }
-
 function setWorkspaceStatus(title, text) {
   $('workspaceStatusTitle').textContent = title;
   $('workspaceStatusText').textContent = text;
 }
-
-function updateModeChip() {
-  $('activeModeChip').textContent = state.currentTab === 'reels' ? 'Reel Analysis' : 'Profile Engagement';
-}
-
+function updateModeChip() { $('activeModeChip').textContent = state.currentTab === 'reels' ? 'Reel Report' : 'Profile Report'; }
 function switchTab(tab) {
   state.currentTab = tab;
   $('tabBtnReels').classList.toggle('active', tab === 'reels');
@@ -109,9 +98,6 @@ function switchTab(tab) {
   $('tabProfiles').classList.toggle('hidden', tab !== 'profiles');
   updateModeChip();
 }
-
-/* ---------------- Developer console tabs ---------------- */
-const DEV_TABS = ['accounts', 'settings', 'users', 'sessions', 'debug'];
 function switchDevTab(tab) {
   state.currentDevTab = tab;
   DEV_TABS.forEach((t) => {
@@ -121,7 +107,6 @@ function switchDevTab(tab) {
     if (panel) panel.classList.toggle('hidden', t !== tab);
   });
 }
-function capitalize(str) { return str.charAt(0).toUpperCase() + str.slice(1); }
 
 function enterApp() {
   hide($('loginScreen'));
@@ -130,30 +115,21 @@ function enterApp() {
   switchTab('reels');
   loadConfig();
 
-  // Check if there was an active job before the page was refreshed.
   try {
     const saved = JSON.parse(localStorage.getItem('hc_active_job') || 'null');
     if (saved && saved.id && saved.kind) {
       localStorage.removeItem('hc_active_job');
       const kind = saved.kind;
       state[kind].jobId = saved.id;
-
-      // Switch to the correct tab and show the results card.
       switchTab(kind === 'profile' ? 'profiles' : 'reels');
       show($(kind + 'ResultsCard'));
-
-      // Pause the job on the server (it might still be running).
-      api(`/api/job/${saved.id}/stop`, { method: 'POST' }).catch(() => { });
-
-      // Fetch the job state from the server and restore the full UI.
+      api(`/api/job/${encodeURIComponent(saved.id)}/stop`, { method: 'POST' }).catch(() => { });
       setTimeout(async () => {
         try {
-          const job = await api('/api/job/' + saved.id);
-          // Force status to paused since we just stopped it.
+          const job = await api('/api/job/' + encodeURIComponent(saved.id));
           if (job.status === 'stopping' || job.status === 'running') job.status = 'paused';
           job.canResume = (job.remaining || 0) > 0;
           updateJobUI(kind, job);
-          // Restore the dropzone to show the uploaded file.
           if (saved.file) {
             $(kind + 'FileName').textContent = saved.file.name;
             $(kind + 'FileSize').textContent = fmtBytes(saved.file.size);
@@ -161,16 +137,11 @@ function enterApp() {
             show($(kind + 'DropzoneFile'));
             $(kind + 'Dropzone').classList.add('has-file');
           }
-          // Hide remove button, show Reset button.
           hide($(kind + 'FileRemove'));
           show($(kind + 'ResetBtn'));
-          setMsg(
-            $(kind + 'Msg'),
-            'Page was refreshed — analysis was paused automatically. Click Resume to continue.',
-            'work'
-          );
+          setMsg($(kind + 'Msg'), 'Page was refreshed — the report was paused automatically. Click Resume to continue.', 'work');
         } catch (_) {
-          setMsg($(kind + 'Msg'), 'Could not reconnect to the previous job.', 'err');
+          setMsg($(kind + 'Msg'), 'Could not reconnect to the previous report.', 'err');
         }
       }, 600);
     }
@@ -181,7 +152,7 @@ function enterApp() {
 }
 
 async function logout(silent = false) {
-  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch { }
+  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (_) { }
   state.me = null;
   state.devUnlocked = false;
   if (state.reel.poll) clearInterval(state.reel.poll);
@@ -200,16 +171,12 @@ async function doLogin() {
   setMsg($('liMsg'), 'Signing in…', 'work');
   try {
     await api('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
     });
     state.me = await api('/api/auth/me');
     setMsg($('liMsg'), '', 'info');
     enterApp();
-  } catch (error) {
-    setMsg($('liMsg'), error.message, 'err');
-  }
+  } catch (error) { setMsg($('liMsg'), error.message, 'err'); }
 }
 
 async function boot() {
@@ -218,7 +185,7 @@ async function boot() {
     state.me = await api('/api/auth/me');
     state.devUnlocked = !!state.me.developerMode;
     enterApp();
-  } catch {
+  } catch (_) {
     show($('loginScreen'));
     hide($('appScreen'));
   }
@@ -230,12 +197,10 @@ function setActionState(kind, { canStart = true, canStop = false, canResume = fa
   $(kind + 'ResumeBtn').disabled = !canResume;
   $(kind + 'ResumeBtn').classList.toggle('hidden', !canResume);
 }
-
 function ensureAccountsReady(kind) {
   const ready = Number(state.config?.accountsReady || 0);
   if (ready > 0) return true;
-  const msg = 'The workspace is temporarily unavailable. Please contact support or your administrator.';
-  setMsg($(kind + 'Msg'), msg, 'err');
+  setMsg($(kind + 'Msg'), 'The workspace is temporarily unavailable. Please contact support or your administrator.', 'err');
   return false;
 }
 
@@ -247,24 +212,21 @@ async function loadConfig() {
     applyDevModeVisibility();
 
     $('buildTag').textContent = config.build || '';
-    $('setDelay').value = config.scrapeDelayMs;
-    $('setSettle').value = config.settleMs;
-    $('setFast').checked = !!config.fastMode;
-    $('setProxy').checked = !!config.enableProxy;
-    $('setDump').checked = !!config.debugDump;
+    if ($('setDelay')) $('setDelay').value = config.scrapeDelayMs ?? '';
+    if ($('setSettle')) $('setSettle').value = config.settleMs ?? '';
+    if ($('setFast')) $('setFast').checked = !!config.fastMode;
+    if ($('setProxy')) $('setProxy').checked = !!config.enableProxy;
+    if ($('setDump')) $('setDump').checked = !!config.debugDump;
     window.__proxyHasCreds = !!config.proxyHasCreds;
 
     const active = Number(config.accountsReady || 0);
     const reelLimit = Number(config.reelBatchLimit || 0);
     const profileLimit = Number(config.profileBatchLimit || 0);
-    if (!active) {
-      setWorkspaceStatus('Workspace temporarily unavailable', 'Analysis is not available right now. Please contact support or your administrator.');
-    } else {
-      setWorkspaceStatus('Workspace is ready', `Current run limits: up to ${fmtNum(reelLimit)} reels or ${fmtNum(profileLimit)} profiles per cycle.`);
-    }
+    if (!active) setWorkspaceStatus('Workspace temporarily unavailable', 'Reports are not available right now. Please contact support or your administrator.');
+    else setWorkspaceStatus('Workspace is ready', `Current run limits: up to ${fmtNum(reelLimit)} reels or ${fmtNum(profileLimit)} profiles per run.`);
 
-    setActionState('reel', { canStart: active > 0, canStop: false, canResume: false });
-    setActionState('profile', { canStart: active > 0, canStop: false, canResume: false });
+    setActionState('reel', { canStart: active > 0 });
+    setActionState('profile', { canStart: active > 0 });
 
     $('ownReelJobs').textContent = fmtNum(config.usageStats?.reelJobs || 0);
     $('ownProfileJobs').textContent = fmtNum(config.usageStats?.profileJobs || 0);
@@ -275,104 +237,56 @@ async function loadConfig() {
       show($('devPanel'));
       loadAccounts();
       loadDashboard();
-      if (config.debugDump) {
-        show($('devTabBtnDebug'));
-        loadDumps();
-      } else {
-        hide($('devTabBtnDebug'));
-        if (state.currentDevTab === 'debug') switchDevTab('accounts');
-      }
+      if (config.debugDump) { show($('devTabBtnDebug')); loadDumps(); }
+      else { hide($('devTabBtnDebug')); if (state.currentDevTab === 'debug') switchDevTab('accounts'); }
     }
-  } catch (error) {
-    setWorkspaceStatus('Could not load workspace', error.message || 'Please refresh and try again.');
-  }
+  } catch (error) { setWorkspaceStatus('Could not load workspace', error.message || 'Please refresh and try again.'); }
 }
 
 async function saveSettings() {
   const payload = {
-    scrapeDelayMs: Number($('setDelay').value),
-    settleMs: Number($('setSettle').value),
-    fastMode: $('setFast').checked,
-    enableProxy: $('setProxy').checked,
-    debugDump: $('setDump').checked,
+    scrapeDelayMs: Number($('setDelay').value), settleMs: Number($('setSettle').value), fastMode: $('setFast').checked,
+    enableProxy: $('setProxy').checked, debugDump: $('setDump').checked,
   };
-  if (payload.enableProxy && !window.__proxyHasCreds) {
-    return setMsg($('setMsg'), 'Proxy credentials are missing in .env.', 'err');
-  }
+  if (payload.enableProxy && !window.__proxyHasCreds) return setMsg($('setMsg'), 'Proxy credentials are missing in .env.', 'err');
   setMsg($('setMsg'), 'Saving settings…', 'work');
   try {
-    await api('/api/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    setMsg($('setMsg'), 'Settings saved.', 'ok');
-    toast('Settings saved');
-    loadConfig();
-  } catch (error) {
-    setMsg($('setMsg'), error.message, 'err');
-  }
+    await api('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    setMsg($('setMsg'), 'Settings saved.', 'ok'); toast('Settings saved'); loadConfig();
+  } catch (error) { setMsg($('setMsg'), error.message, 'err'); }
 }
 
 async function loadAccounts() {
   try {
     const { accounts } = await api('/api/accounts');
     if (!accounts.length) {
-      $('accountList').innerHTML = '<div class="empty"><h4>No accounts yet</h4><div>Add an Instagram account to start running jobs.</div></div>';
+      $('accountList').innerHTML = '<div class="empty"><h4>No accounts yet</h4><div>Add an Instagram account to start running reports.</div></div>';
       return;
     }
     $('accountList').innerHTML = accounts.map((a) => {
       const statusLabel = a.healthStatus === 'cooldown'
         ? `🟠 Cooling down${a.cooldownRemainingSec ? ` · ${Math.ceil(a.cooldownRemainingSec / 60)}m left` : ''}`
-        : a.valid
-          ? '🟢 Active'
-          : '🔴 Attention';
-      return `
-      <div class="list-card" style="margin-bottom:8px;">
-        <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
-          <div>
-            <div style="font-weight:800; font-size:13px;">${statusLabel} · ${a.label}</div>
-            <div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${a.cookieCount} cookies · failures ${a.failureCount || 0}${a.lastFailureReason ? `<br/>${a.lastFailureReason}` : ''}</div>
-          </div>
-          <button class="btn btn-ghost" data-del-acct="${a.label}" style="padding:8px 12px;">Remove</button>
-        </div>
-      </div>`;
+        : a.valid ? '🟢 Active' : '🔴 Attention';
+      return `<div class="list-card"><div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;"><div><div style="font-weight:800; font-size:13px;">${escapeHtml(statusLabel)} · ${escapeHtml(a.label)}</div><div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${fmtNum(a.cookieCount)} cookies · failures ${fmtNum(a.failureCount || 0)}${a.lastFailureReason ? `<br>${escapeHtml(a.lastFailureReason)}` : ''}</div></div><button class="btn btn-ghost" data-del-acct="${escapeHtml(a.label)}" style="padding:8px 12px;">Remove</button></div></div>`;
     }).join('');
-    document.querySelectorAll('[data-del-acct]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        if (!confirm(`Remove ${btn.dataset.delAcct}?`)) return;
-        await api('/api/accounts/' + encodeURIComponent(btn.dataset.delAcct), { method: 'DELETE' });
-        loadAccounts();
-        loadConfig();
-      });
-    });
-  } catch (error) {
-    $('accountList').textContent = error.message;
-  }
+    document.querySelectorAll('[data-del-acct]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (!confirm(`Remove ${btn.dataset.delAcct}?`)) return;
+      await api('/api/accounts/' + encodeURIComponent(btn.dataset.delAcct), { method: 'DELETE' });
+      loadAccounts(); loadConfig();
+    }));
+  } catch (error) { $('accountList').textContent = error.message; }
 }
 
 async function browserLogin() {
   const label = ($('loginLabel').value || '').trim();
   if (!label) return setMsg($('acctMsg'), 'Enter an account label.', 'err');
-  setMsg($('acctMsg'), 'Opening login window…', 'work');
-  $('loginBtn').disabled = true;
+  setMsg($('acctMsg'), 'Opening login window…', 'work'); $('loginBtn').disabled = true;
   try {
-    const data = await api('/api/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label }),
-    });
-    setMsg($('acctMsg'), `Saved ${data.label}.`, 'ok');
-    $('loginLabel').value = '';
-    loadAccounts();
-    loadConfig();
-  } catch (error) {
-    setMsg($('acctMsg'), error.message, 'err');
-  } finally {
-    $('loginBtn').disabled = false;
-  }
+    const data = await api('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label }) });
+    setMsg($('acctMsg'), `Saved ${data.label}.`, 'ok'); $('loginLabel').value = ''; loadAccounts(); loadConfig();
+  } catch (error) { setMsg($('acctMsg'), error.message, 'err'); }
+  finally { $('loginBtn').disabled = false; }
 }
-
 async function saveCookies() {
   const label = ($('cookieLabel').value || '').trim();
   const cookies = ($('cookieText').value || '').trim();
@@ -380,70 +294,38 @@ async function saveCookies() {
   if (!cookies) return setMsg($('acctMsg'), 'Paste cookie data first.', 'err');
   setMsg($('acctMsg'), 'Saving cookies…', 'work');
   try {
-    const data = await api('/api/cookies', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label, cookies }),
-    });
-    setMsg($('acctMsg'), `Saved ${data.label}.`, 'ok');
-    $('cookieLabel').value = '';
-    $('cookieText').value = '';
-    loadAccounts();
-    loadConfig();
-  } catch (error) {
-    setMsg($('acctMsg'), error.message, 'err');
-  }
+    const data = await api('/api/cookies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ label, cookies }) });
+    setMsg($('acctMsg'), `Saved ${data.label}.`, 'ok'); $('cookieLabel').value = ''; $('cookieText').value = ''; loadAccounts(); loadConfig();
+  } catch (error) { setMsg($('acctMsg'), error.message, 'err'); }
 }
 
-/* ---------------- Link parsing + placeholder rows ---------------- */
-
-function parseLinks(text) {
-  return (text || '')
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
+function parseLinks(text) { return (text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean); }
 function truncateMiddle(str, max = 34) {
   if (!str || str.length <= max) return str || '';
   const keep = Math.floor((max - 3) / 2);
   return `${str.slice(0, keep)}…${str.slice(str.length - keep)}`;
 }
-
-// Build a full-length array of rows for display: real rows first (already
-// completed by the server), then placeholders for whatever is still queued
-// or in-flight, using the URLs the person typed in (when available) so they
-// can see exactly which link is being worked on right now.
 function buildDisplayRows(kind, job) {
   const rows = job.rows || [];
   const total = Number(job.total || rows.length || state[kind].total || 0);
   const queued = state[kind].queuedUrls || [];
-  // Only show the processing spinner when the job is actively running.
-  // Stop the spinner immediately when status is stopping/paused/done/error.
   const isActive = job.status === 'running';
   const out = rows.slice();
-  for (let i = rows.length; i < total; i++) {
-    out.push({
-      isPlaceholder: true,
-      current: isActive && i === rows.length,
-      url: queued[i] || null,
-      index: i,
-    });
-  }
+  for (let i = rows.length; i < total; i += 1) out.push({ isPlaceholder: true, current: isActive && i === rows.length, url: queued[i] || null, index: i });
   return out;
 }
-
-function placeholderCells(row, colCount) {
-  const isCurrent = row.current;
-  const label = row.url
-    ? `<div class="row-url-cell">${isCurrent ? '<span class="spinner spinner-sm"></span>' : ''}<span class="row-url-text" title="${(row.url || '').replace(/"/g, '&quot;')}">${truncateMiddle(row.url)}</span></div>`
-    : `<div class="row-url-cell">${isCurrent ? '<span class="spinner spinner-sm"></span>' : ''}<span class="muted">Row ${row.index + 1}</span></div>`;
-  const badge = isCurrent
-    ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>processing</span>'
-    : '<span class="pill pill-queued">queued</span>';
-  const filler = '<span class="muted">—</span>';
-  const cells = [label, filler, filler, filler, filler, filler, filler, badge];
-  return cells.slice(0, colCount - 1).concat(badge);
+function statusBadge(status) {
+  if (status === 'ok') return '<span class="pill pill-ok">ok</span>';
+  if (status === 'invalid url') return '<span class="pill pill-warn">invalid url</span>';
+  return '<span class="pill pill-err">needs check</span>';
+}
+function placeholderLabel(row) {
+  const spinner = row.current ? '<span class="spinner spinner-sm"></span>' : '';
+  if (row.url) return `<div class="row-url-cell">${spinner}<span class="row-url-text" title="${escapeHtml(row.url)}">${escapeHtml(truncateMiddle(row.url))}</span></div>`;
+  return `<div class="row-url-cell">${spinner}<span class="muted">Row ${row.index + 1}</span></div>`;
+}
+function placeholderBadge(row) {
+  return row.current ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>running</span>' : '<span class="pill pill-queued">waiting</span>';
 }
 
 function renderReelRows(displayRows) {
@@ -453,62 +335,18 @@ function renderReelRows(displayRows) {
   $('reelResultsBody').innerHTML = displayRows.map((row) => {
     if (row.isPlaceholder) {
       const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}" data-label="Account"><span class="muted">—</span></td>`;
-      const label = row.url
-        ? `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="row-url-text" title="${row.url.replace(/"/g, '&quot;')}">${truncateMiddle(row.url)}</span></div>`
-        : `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="muted">Row ${row.index + 1}</span></div>`;
-      const badge = row.current
-        ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>processing</span>'
-        : '<span class="pill pill-queued">queued</span>';
-      return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}">
-        <td data-label="Username">${label}</td>
-        <td class="muted" data-label="Followers">—</td>
-        <td class="muted" data-label="Likes">—</td>
-        <td class="muted" data-label="Views">—</td>
-        <td class="muted" data-label="Shares">—</td>
-        <td class="muted" data-label="Comments">—</td>
-        <td class="muted" data-label="Reel">—</td>
-        <td data-label="Status">${badge}</td>
-        ${devCell}
-      </tr>`;
+      return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}"><td data-label="Username">${placeholderLabel(row)}</td><td class="muted" data-label="Followers">—</td><td class="muted" data-label="Likes">—</td><td class="muted" data-label="Views">—</td><td class="muted" data-label="Shares">—</td><td class="muted" data-label="Comments">—</td><td class="muted" data-label="Reel">—</td><td data-label="Status">${placeholderBadge(row)}</td>${devCell}</tr>`;
     }
-    const badge = row.status === 'ok'
-      ? '<span class="pill pill-ok">ok</span>'
-      : row.status === 'invalid url'
-        ? '<span class="pill pill-warn">invalid url</span>'
-        : '<span class="pill pill-err">error</span>';
-    const reel = row.url && row.url !== 'invalid url'
-      ? `<a href="${row.url}" target="_blank" rel="noopener" style="color:var(--brand)">${row.shortcode || 'Open'}</a>`
-      : '<span class="muted">invalid url</span>';
-    // Account labels are only ever placed in the DOM when developer mode is
-    // actually unlocked — never rendered-then-hidden, since hidden markup is
-    // still readable via view-source or devtools.
-    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${row.account || ''}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
-    return `<tr>
-      <td data-label="Username">${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
-      <td data-label="Followers">${fmtNum(row.followers)}</td>
-      <td data-label="Likes">${fmtNum(row.likes)}</td>
-      <td data-label="Views">${fmtNum(row.views)}</td>
-      <td data-label="Shares">${fmtNum(row.shares)}</td>
-      <td data-label="Comments">${fmtNum(row.comments)}</td>
-      <td data-label="Reel">${reel}</td>
-      <td data-label="Status" title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
-      ${devCell}
-    </tr>`;
+    const reel = row.url && row.url !== 'invalid url' ? `<a href="${escapeHtml(row.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${escapeHtml(row.shortcode || 'Open')}</a>` : '<span class="muted">invalid url</span>';
+    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${escapeHtml(row.account || '')}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
+    return `<tr><td data-label="Username">${row.username ? '@' + escapeHtml(row.username) : '<span class="muted">—</span>'}</td><td data-label="Followers">${fmtNum(row.followers)}</td><td data-label="Likes">${fmtNum(row.likes)}</td><td data-label="Views">${fmtNum(row.views)}</td><td data-label="Shares">${fmtNum(row.shares)}</td><td data-label="Comments">${fmtNum(row.comments)}</td><td data-label="Reel">${reel}</td><td data-label="Status" title="${escapeHtml(row.error || '')}">${statusBadge(row.status)}</td>${devCell}</tr>`;
   }).join('');
 }
 
 function openPostsModal(row) {
   $('postsModalTitle').textContent = row.username ? `Posts for @${row.username}` : 'Post Breakdown';
-  $('postsModalSub').textContent = `${row.postsAnalyzed || 0} posts analyzed · Followers ${fmtNum(row.followers)}`;
-  $('postsModalBody').innerHTML = (row.posts || []).map((post) => `
-    <tr>
-      <td data-label="Post">${post.url ? `<a href="${post.url}" target="_blank" rel="noopener" style="color:var(--brand)">${post.shortcode || 'Open'}</a>` : '—'}</td>
-      <td data-label="Type">${post.type || 'post'}</td>
-      <td data-label="Likes">${fmtNum(post.likes)}</td>
-      <td data-label="Views">${fmtNum(post.views)}</td>
-      <td data-label="Comments">${fmtNum(post.comments)}</td>
-      <td data-label="ER %">${fmtPct(post.engagementRate)}</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="muted">No post breakdown available.</td></tr>';
+  $('postsModalSub').textContent = `${row.postsAnalyzed || 0} posts checked · Followers ${fmtNum(row.followers)}`;
+  $('postsModalBody').innerHTML = (row.posts || []).map((post) => `<tr><td data-label="Post">${post.url ? `<a href="${escapeHtml(post.url)}" target="_blank" rel="noopener" style="color:var(--brand)">${escapeHtml(post.shortcode || 'Open')}</a>` : '—'}</td><td data-label="Type">${escapeHtml(post.type || 'post')}</td><td data-label="Likes">${fmtNum(post.likes)}</td><td data-label="Views">${fmtNum(post.views)}</td><td data-label="Comments">${fmtNum(post.comments)}</td><td data-label="Engagement">${fmtPct(post.engagementRate)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No post breakdown available.</td></tr>';
   show($('postsModal'));
 }
 
@@ -519,61 +357,18 @@ function renderProfileRows(displayRows) {
   $('profileResultsBody').innerHTML = displayRows.map((row, index) => {
     if (row.isPlaceholder) {
       const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}" data-label="Account"><span class="muted">—</span></td>`;
-      const label = row.url
-        ? `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="row-url-text" title="${row.url.replace(/"/g, '&quot;')}">${truncateMiddle(row.url)}</span></div>`
-        : `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="muted">Row ${row.index + 1}</span></div>`;
-      const badge = row.current
-        ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>processing</span>'
-        : '<span class="pill pill-queued">queued</span>';
-      return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}">
-        <td data-label="Username">${label}</td>
-        <td class="muted" data-label="Followers">—</td>
-        <td class="muted" data-label="Total Likes">—</td>
-        <td class="muted" data-label="Total Views">—</td>
-        <td class="muted" data-label="Total Comments">—</td>
-        <td class="muted" data-label="ER %">—</td>
-        <td class="muted" data-label="Weighted ER %">—</td>
-        <td class="muted" data-label="Posts">—</td>
-        <td class="muted" data-label="Breakdown">—</td>
-        <td data-label="Status">${badge}</td>
-        ${devCell}
-      </tr>`;
+      return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}"><td data-label="Username">${placeholderLabel(row)}</td><td class="muted" data-label="Followers">—</td><td class="muted" data-label="Total Likes">—</td><td class="muted" data-label="Total Views">—</td><td class="muted" data-label="Total Comments">—</td><td class="muted" data-label="Engagement">—</td><td class="muted" data-label="Weighted Engagement">—</td><td class="muted" data-label="Posts">—</td><td class="muted" data-label="Breakdown">—</td><td data-label="Status">${placeholderBadge(row)}</td>${devCell}</tr>`;
     }
-    const badge = row.status === 'ok'
-      ? '<span class="pill pill-ok">ok</span>'
-      : row.status === 'invalid url'
-        ? '<span class="pill pill-warn">invalid url</span>'
-        : '<span class="pill pill-err">error</span>';
-    const breakdown = row.posts && row.posts.length
-      ? `<button class="btn btn-ghost" data-view-posts="${index}" style="padding:8px 12px;">View Posts</button>`
-      : '<span class="muted">—</span>';
-    // Same rule as reel rows: no account text in the DOM at all unless
-    // developer mode is genuinely unlocked.
-    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${row.account || ''}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
-    return `<tr>
-      <td data-label="Username">${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
-      <td data-label="Followers">${fmtNum(row.followers)}</td>
-      <td data-label="Total Likes">${fmtNum(row.totalLikes)}</td>
-      <td data-label="Total Views">${fmtNum(row.totalViews)}</td>
-      <td data-label="Total Comments">${fmtNum(row.totalComments)}</td>
-      <td data-label="ER %">${fmtPct(row.engagementRate)}</td>
-      <td data-label="Weighted ER %">${fmtPct(row.weightedEngagement)}</td>
-      <td data-label="Posts">${fmtNum(row.postsAnalyzed)}</td>
-      <td data-label="Breakdown">${breakdown}</td>
-      <td data-label="Status" title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
-      ${devCell}
-    </tr>`;
+    const breakdown = row.posts && row.posts.length ? `<button class="btn btn-ghost btn-sm" data-view-posts="${index}">View Posts</button>` : '<span class="muted">—</span>';
+    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${escapeHtml(row.account || '')}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
+    return `<tr><td data-label="Username">${row.username ? '@' + escapeHtml(row.username) : '<span class="muted">—</span>'}</td><td data-label="Followers">${fmtNum(row.followers)}</td><td data-label="Total Likes">${fmtNum(row.totalLikes)}</td><td data-label="Total Views">${fmtNum(row.totalViews)}</td><td data-label="Total Comments">${fmtNum(row.totalComments)}</td><td data-label="Engagement">${fmtPct(row.engagementRate)}</td><td data-label="Weighted Engagement">${fmtPct(row.weightedEngagement)}</td><td data-label="Posts">${fmtNum(row.postsAnalyzed)}</td><td data-label="Breakdown">${breakdown}</td><td data-label="Status" title="${escapeHtml(row.error || '')}">${statusBadge(row.status)}</td>${devCell}</tr>`;
   }).join('');
   document.querySelectorAll('[data-view-posts]').forEach((btn) => {
     const row = displayRows[Number(btn.dataset.viewPosts)];
     if (row && !row.isPlaceholder) btn.addEventListener('click', () => openPostsModal(row));
   });
 }
-
-function updateResultsState(kind, displayRows) {
-  if (kind === 'reel') renderReelRows(displayRows);
-  else renderProfileRows(displayRows);
-}
+function updateResultsState(kind, displayRows) { kind === 'reel' ? renderReelRows(displayRows) : renderProfileRows(displayRows); }
 
 function updateJobUI(kind, job) {
   const rows = job.rows || [];
@@ -597,18 +392,12 @@ function updateJobUI(kind, job) {
 
   const canResume = !!job.canResume;
   const isRunning = job.status === 'running' || job.status === 'stopping';
-  setActionState(kind, {
-    canStart: !isRunning,
-    canStop: isRunning,
-    canResume,
-  });
+  setActionState(kind, { canStart: !isRunning, canStop: isRunning, canResume });
 
   const dlReady = rows.length > 0;
   $(kind + 'DlXlsx').disabled = !dlReady;
   $(kind + 'DlCsv').disabled = !dlReady;
-  // Hide file remove button while job is active.
   if (isRunning) hide($(kind + 'FileRemove'));
-  // Show Reset button when there are results and job is not running.
   if (dlReady && !isRunning) show($(kind + 'ResetBtn'));
 }
 
@@ -616,30 +405,22 @@ async function pollJob(kind) {
   const bag = state[kind];
   if (!bag.jobId) return;
   try {
-    const job = await api('/api/job/' + bag.jobId);
+    const job = await api('/api/job/' + encodeURIComponent(bag.jobId));
     updateJobUI(kind, job);
-
     if (job.status === 'done') {
-      clearInterval(bag.poll); bag.poll = null;
-      localStorage.removeItem('hc_active_job');
-      setMsg($(kind + 'Msg'), 'Report is ready to download.', 'ok');
-      loadConfig();
+      clearInterval(bag.poll); bag.poll = null; localStorage.removeItem('hc_active_job');
+      setMsg($(kind + 'Msg'), 'Report is ready to download.', 'ok'); loadConfig();
     } else if (job.status === 'paused') {
-      clearInterval(bag.poll); bag.poll = null;
-      localStorage.removeItem('hc_active_job');
-      setMsg($(kind + 'Msg'), 'Job paused. You can resume whenever you are ready.', 'ok');
+      clearInterval(bag.poll); bag.poll = null; localStorage.removeItem('hc_active_job');
+      setMsg($(kind + 'Msg'), 'Report paused. You can resume whenever you are ready.', 'ok');
     } else if (job.status === 'error') {
-      clearInterval(bag.poll); bag.poll = null;
-      localStorage.removeItem('hc_active_job');
-      setMsg($(kind + 'Msg'), job.error || 'The job failed.', 'err');
-      loadConfig();
+      clearInterval(bag.poll); bag.poll = null; localStorage.removeItem('hc_active_job');
+      setMsg($(kind + 'Msg'), job.error || 'The report failed.', 'err'); loadConfig();
     }
   } catch (error) {
-    clearInterval(bag.poll); bag.poll = null;
-    setMsg($(kind + 'Msg'), error.message, 'err');
+    clearInterval(bag.poll); bag.poll = null; setMsg($(kind + 'Msg'), error.message, 'err');
   }
 }
-
 function startPolling(kind) {
   const bag = state[kind];
   if (bag.poll) clearInterval(bag.poll);
@@ -654,8 +435,6 @@ async function startJob(kind) {
   const file = $(kind + 'FileInput').files?.[0] || null;
   if (!linksRaw && !file) return setMsg($(kind + 'Msg'), isProfile ? 'Add profile links or upload a file first.' : 'Add reel links or upload a file first.', 'err');
 
-  // Capture what was typed so we can show which link is being worked on
-  // before the server has reported anything back.
   const queuedUrls = linksRaw ? parseLinks(linksRaw) : [];
   state[kind].queuedUrls = queuedUrls;
   state[kind].total = queuedUrls.length;
@@ -667,15 +446,12 @@ async function startJob(kind) {
   if (isProfile) fd.append('postCount', $('profilePostCount').value || '10');
 
   show($(kind + 'ResultsCard'));
-  // Optimistic placeholder render so the queue is visible the instant Start is clicked.
-  updateResultsState(kind, buildDisplayRows(kind, { total: queuedUrls.length, rows: [] }));
+  updateResultsState(kind, buildDisplayRows(kind, { total: queuedUrls.length, rows: [], status: 'starting' }));
   $(kind + 'Total').textContent = fmtNum(queuedUrls.length);
-  $(kind + 'Done').textContent = '0';
-  $(kind + 'Ok').textContent = '0';
+  $(kind + 'Done').textContent = '0'; $(kind + 'Ok').textContent = '0';
   $(kind + 'ProgressCount').textContent = `0 / ${queuedUrls.length}`;
-  $(kind + 'ProgressBar').style.width = '0%';
-  $(kind + 'ProgressText').textContent = 'Starting…';
-  setMsg($(kind + 'Msg'), 'Starting analysis…', 'work');
+  $(kind + 'ProgressBar').style.width = '0%'; $(kind + 'ProgressText').textContent = 'Starting…';
+  setMsg($(kind + 'Msg'), 'Starting report…', 'work');
   setActionState(kind, { canStart: false, canStop: false, canResume: false });
 
   try {
@@ -684,10 +460,9 @@ async function startJob(kind) {
     state[kind].jobId = data.jobId;
     const fileInfo = file ? { name: file.name, size: file.size } : null;
     localStorage.setItem('hc_active_job', JSON.stringify({ id: data.jobId, kind, file: fileInfo }));
-    // Hide the file remove button once a job starts.
     hide($(kind + 'FileRemove'));
     setActionState(kind, { canStart: false, canStop: true, canResume: false });
-    setMsg($(kind + 'Msg'), `${isProfile ? 'Profile' : 'Reel'} analysis started. Progress will update here.`, 'work');
+    setMsg($(kind + 'Msg'), `${isProfile ? 'Profile' : 'Reel'} report started. Progress will update here.`, 'work');
     startPolling(kind);
   } catch (error) {
     setActionState(kind, { canStart: true, canStop: false, canResume: false });
@@ -697,66 +472,38 @@ async function startJob(kind) {
 
 function resetJob(kind) {
   const bag = state[kind];
-  // Stop polling if active.
   if (bag.poll) { clearInterval(bag.poll); bag.poll = null; }
-  // Tell the server to stop the job if it's running.
-  if (bag.jobId) api(`/api/job/${bag.jobId}/stop`, { method: 'POST' }).catch(() => { });
-  // Clear all state.
-  bag.jobId = null;
-  bag.rows = [];
-  bag.queuedUrls = [];
-  bag.total = 0;
+  if (bag.jobId) api(`/api/job/${encodeURIComponent(bag.jobId)}/stop`, { method: 'POST' }).catch(() => { });
+  bag.jobId = null; bag.rows = []; bag.queuedUrls = []; bag.total = 0;
   localStorage.removeItem('hc_active_job');
-  // Clear the dropzone — show empty state, restore remove button.
   $(kind + 'FileInput').value = '';
-  hide($(kind + 'DropzoneFile'));
-  show($(kind + 'DropzoneEmpty'));
-  $(kind + 'Dropzone').classList.remove('has-file');
-  $(kind + 'FileName').textContent = '';
-  $(kind + 'FileSize').textContent = '';
-  // Clear the UI.
+  hide($(kind + 'DropzoneFile')); show($(kind + 'DropzoneEmpty')); $(kind + 'Dropzone').classList.remove('has-file');
+  $(kind + 'FileName').textContent = ''; $(kind + 'FileSize').textContent = '';
   hide($(kind + 'ResultsCard'));
-  $(kind + 'Total').textContent = '0';
-  $(kind + 'Done').textContent = '0';
-  $(kind + 'Ok').textContent = '0';
-  $(kind + 'Time').textContent = '0s';
-  $(kind + 'ProgressCount').textContent = '0 / 0';
-  $(kind + 'ProgressBar').style.width = '0%';
-  $(kind + 'ProgressText').textContent = '';
-  $(kind + 'Msg').textContent = '';
-  // Clear the textarea.
-  $(kind + 'LinksInput').value = '';
-  // Reset buttons.
-  hide($(kind + 'ResetBtn'));
-  show($(kind + 'FileRemove'));
+  $(kind + 'Total').textContent = '0'; $(kind + 'Done').textContent = '0'; $(kind + 'Ok').textContent = '0'; $(kind + 'Time').textContent = '0s';
+  $(kind + 'ProgressCount').textContent = '0 / 0'; $(kind + 'ProgressBar').style.width = '0%'; $(kind + 'ProgressText').textContent = '';
+  $(kind + 'Msg').textContent = ''; $(kind + 'LinksInput').value = '';
+  hide($(kind + 'ResetBtn')); show($(kind + 'FileRemove'));
   setActionState(kind, { canStart: true, canStop: false, canResume: false });
 }
-
 async function stopJob(kind) {
   const bag = state[kind];
   if (!bag.jobId) return;
   try {
-    await api(`/api/job/${bag.jobId}/stop`, { method: 'POST' });
+    await api(`/api/job/${encodeURIComponent(bag.jobId)}/stop`, { method: 'POST' });
     setMsg($(kind + 'Msg'), 'Stopping… you can resume later if needed.', 'work');
-    // Immediately kill the spinner in the table — don't wait for the next poll.
-    bag.status = 'stopping';
     pollJob(kind);
-  } catch (error) {
-    setMsg($(kind + 'Msg'), error.message, 'err');
-  }
+  } catch (error) { setMsg($(kind + 'Msg'), error.message, 'err'); }
 }
-
 async function resumeJob(kind) {
   const bag = state[kind];
   if (!bag.jobId) return;
   try {
-    await api(`/api/job/${bag.jobId}/resume`, { method: 'POST' });
-    setMsg($(kind + 'Msg'), 'Resuming the job…', 'work');
+    await api(`/api/job/${encodeURIComponent(bag.jobId)}/resume`, { method: 'POST' });
+    setMsg($(kind + 'Msg'), 'Resuming the report…', 'work');
     setActionState(kind, { canStart: false, canStop: true, canResume: false });
     startPolling(kind);
-  } catch (error) {
-    setMsg($(kind + 'Msg'), error.message, 'err');
-  }
+  } catch (error) { setMsg($(kind + 'Msg'), error.message, 'err'); }
 }
 
 async function loadDumps() {
@@ -766,77 +513,28 @@ async function loadDumps() {
       $('dumpList').innerHTML = '<div class="empty"><h4>No debug files yet</h4><div>Enable debug dumps and run a job to create them.</div></div>';
       return;
     }
-    $('dumpList').innerHTML = data.dumps.map((d) => `
-      <div class="list-card" style="margin-bottom:8px; display:flex; justify-content:space-between; gap:10px; align-items:center;">
-        <div>
-          <div style="font-weight:700; font-size:12px;">${d.name}</div>
-          <div class="muted" style="font-size:11px;">${(d.size / 1024).toFixed(1)} KB</div>
-        </div>
-        <a href="/api/debug/dumps/${encodeURIComponent(d.name)}" class="btn btn-ghost" style="text-decoration:none; padding:8px 12px;">Download</a>
-      </div>`).join('');
-  } catch (error) {
-    $('dumpList').textContent = error.message;
-  }
+    $('dumpList').innerHTML = data.dumps.map((d) => `<div class="list-card" style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><div><div style="font-weight:700; font-size:12px;">${escapeHtml(d.name)}</div><div class="muted" style="font-size:11px;">${(d.size / 1024).toFixed(1)} KB</div></div><a href="/api/debug/dumps/${encodeURIComponent(d.name)}" class="btn btn-ghost" style="text-decoration:none; padding:8px 12px;">Download</a></div>`).join('');
+  } catch (error) { $('dumpList').textContent = error.message; }
 }
-
 function renderTextList(el, rows, mapper, emptyTitle, emptyText) {
-  if (!rows?.length) {
-    el.innerHTML = `<div class="empty"><h4>${emptyTitle}</h4><div>${emptyText}</div></div>`;
-    return;
-  }
+  if (!rows?.length) { el.innerHTML = `<div class="empty"><h4>${escapeHtml(emptyTitle)}</h4><div>${escapeHtml(emptyText)}</div></div>`; return; }
   el.innerHTML = rows.map(mapper).join('');
 }
-
 function renderUserList(users) {
-  if (!users.length) {
-    $('userList').innerHTML = '<div class="empty"><h4>No users</h4><div>Add another user if someone else needs access.</div></div>';
-    return;
-  }
-  $('userList').innerHTML = users.map((user) => `
-    <div class="list-card" style="margin-bottom:8px;">
-      <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
-        <div>
-          <div style="font-weight:800; font-size:13px;">${user.email}</div>
-          <div class="muted" style="font-size:11px; margin-top:4px;">${user.role} · ${user.active ? 'active' : 'inactive'}</div>
-        </div>
-        <div class="inline">
-          <button class="btn btn-ghost" data-pw-user="${user.id}" style="padding:8px 12px;">Password</button>
-          <button class="btn btn-ghost" data-toggle-user="${user.id}" data-active="${user.active}" style="padding:8px 12px;">${user.active ? 'Disable' : 'Enable'}</button>
-          ${user.source === 'env-seeded' ? '' : `<button class="btn btn-ghost" data-del-user="${user.id}" style="padding:8px 12px;">Delete</button>`}
-        </div>
-      </div>
-    </div>`).join('');
-
+  if (!users.length) { $('userList').innerHTML = '<div class="empty"><h4>No users</h4><div>Add another user if someone else needs access.</div></div>'; return; }
+  $('userList').innerHTML = users.map((user) => `<div class="list-card"><div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;"><div><div style="font-weight:800; font-size:13px;">${escapeHtml(user.email)}</div><div class="muted" style="font-size:11px; margin-top:4px;">${escapeHtml(user.role)} · ${user.active ? 'active' : 'inactive'}</div></div><div class="inline"><button class="btn btn-ghost btn-sm" data-pw-user="${escapeHtml(user.id)}">Password</button><button class="btn btn-ghost btn-sm" data-toggle-user="${escapeHtml(user.id)}" data-active="${user.active}">${user.active ? 'Disable' : 'Enable'}</button>${user.source === 'env-seeded' ? '' : `<button class="btn btn-ghost btn-sm" data-del-user="${escapeHtml(user.id)}">Delete</button>`}</div></div></div>`).join('');
   document.querySelectorAll('[data-pw-user]').forEach((btn) => btn.addEventListener('click', async () => {
-    const password = prompt('Enter a new password:');
-    if (!password) return;
-    try {
-      await api('/api/admin/users/' + btn.dataset.pwUser + '/password', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
-      });
-      toast('Password updated');
-      loadDashboard();
-    } catch (error) { toast(error.message); }
+    const password = prompt('Enter a new password:'); if (!password) return;
+    try { await api('/api/admin/users/' + encodeURIComponent(btn.dataset.pwUser) + '/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }); toast('Password updated'); loadDashboard(); } catch (error) { toast(error.message); }
   }));
-
   document.querySelectorAll('[data-toggle-user]').forEach((btn) => btn.addEventListener('click', async () => {
-    try {
-      await api('/api/admin/users/' + btn.dataset.toggleUser + '/active', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: btn.dataset.active !== 'true' }),
-      });
-      loadDashboard();
-    } catch (error) { toast(error.message); }
+    try { await api('/api/admin/users/' + encodeURIComponent(btn.dataset.toggleUser) + '/active', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: btn.dataset.active !== 'true' }) }); loadDashboard(); } catch (error) { toast(error.message); }
   }));
-
   document.querySelectorAll('[data-del-user]').forEach((btn) => btn.addEventListener('click', async () => {
     if (!confirm('Delete this user?')) return;
-    try {
-      await api('/api/admin/users/' + btn.dataset.delUser, { method: 'DELETE' });
-      loadDashboard();
-    } catch (error) { toast(error.message); }
+    try { await api('/api/admin/users/' + encodeURIComponent(btn.dataset.delUser), { method: 'DELETE' }); loadDashboard(); } catch (error) { toast(error.message); }
   }));
 }
-
 async function loadDashboard() {
   try {
     const data = await api('/api/admin/dashboard');
@@ -844,55 +542,21 @@ async function loadDashboard() {
     $('ownProfileJobs').textContent = fmtNum(data.usageStats?.profileJobs || 0);
     $('ownReelItems').textContent = fmtNum(data.usageStats?.reelItemsCompleted || 0);
     $('ownProfileItems').textContent = fmtNum(data.usageStats?.profileItemsCompleted || 0);
-
     renderUserList(data.users || []);
-    renderTextList(
-      $('activeUsers'),
-      data.activeSessions,
-      (row) => `<div class="list-card" style="margin-bottom:8px;"><div style="font-weight:700; font-size:12px;">${row.email}</div><div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${row.ip} · ${row.device}<br/>Last seen ${row.lastSeen}</div></div>`,
-      'No active sessions',
-      'Active users will show up here.'
-    );
-    renderTextList(
-      $('loginHistory'),
-      data.loginHistory,
-      (row) => `<div class="list-card" style="margin-bottom:8px;"><div style="font-weight:700; font-size:12px;">${row.ok ? 'Success' : 'Failed'} · ${row.email || 'unknown'}</div><div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${row.ip} · ${row.device}<br/>${row.at}${row.reason ? `<br/>${row.reason}` : ''}</div></div>`,
-      'No login history',
-      'Login activity will appear here.'
-    );
-  } catch (error) {
-    $('userList').textContent = error.message;
-  }
+    renderTextList($('activeUsers'), data.activeSessions, (row) => `<div class="list-card"><div style="font-weight:700; font-size:12px;">${escapeHtml(row.email)}</div><div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${escapeHtml(row.ip)} · ${escapeHtml(row.device)}<br>Last seen ${escapeHtml(row.lastSeen)}</div></div>`, 'No active sessions', 'Active users will show up here.');
+    renderTextList($('loginHistory'), data.loginHistory, (row) => `<div class="list-card"><div style="font-weight:700; font-size:12px;">${row.ok ? 'Success' : 'Failed'} · ${escapeHtml(row.email || 'unknown')}</div><div class="muted" style="font-size:11px; margin-top:4px; line-height:1.5;">${escapeHtml(row.ip)} · ${escapeHtml(row.device)}<br>${escapeHtml(row.at)}${row.reason ? `<br>${escapeHtml(row.reason)}` : ''}</div></div>`, 'No login history', 'Login activity will appear here.');
+  } catch (error) { $('userList').textContent = error.message; }
 }
-
 async function addUser() {
   const email = ($('newUserEmail').value || '').trim();
   const password = ($('newUserPassword').value || '').trim();
   if (!email || !password) return setMsg($('userMsg'), 'Enter an email and password.', 'err');
   setMsg($('userMsg'), 'Adding user…', 'work');
-  try {
-    await api('/api/admin/users', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
-    });
-    $('newUserEmail').value = '';
-    $('newUserPassword').value = '';
-    setMsg($('userMsg'), 'User added.', 'ok');
-    loadDashboard();
-  } catch (error) {
-    setMsg($('userMsg'), error.message, 'err');
-  }
+  try { await api('/api/admin/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }); $('newUserEmail').value = ''; $('newUserPassword').value = ''; setMsg($('userMsg'), 'User added.', 'ok'); loadDashboard(); } catch (error) { setMsg($('userMsg'), error.message, 'err'); }
 }
-
 async function resetUsage() {
   if (!confirm('Reset usage totals?')) return;
-  try {
-    await api('/api/admin/usage/reset', { method: 'POST' });
-    toast('Usage reset');
-    loadConfig();
-    loadDashboard();
-  } catch (error) {
-    toast(error.message);
-  }
+  try { await api('/api/admin/usage/reset', { method: 'POST' }); toast('Usage reset'); loadConfig(); loadDashboard(); } catch (error) { toast(error.message); }
 }
 
 function handleLogoClick() {
@@ -901,37 +565,20 @@ function handleLogoClick() {
   state.logoClicks.push(now);
   if (state.logoClicks.length >= 5) {
     state.logoClicks = [];
-    if (state.devUnlocked) {
-      $('devPanel').classList.toggle('hidden');
-      return;
-    }
-    show($('devModal'));
-    $('devPass').value = '';
-    setMsg($('devMsg'), '', 'info');
-    $('devPass').focus();
+    if (state.devUnlocked) { $('devPanel').classList.toggle('hidden'); return; }
+    show($('devModal')); $('devPass').value = ''; setMsg($('devMsg'), '', 'info'); $('devPass').focus();
   }
 }
-
 async function unlockDeveloperMode() {
   const password = $('devPass').value || '';
   if (!password) return setMsg($('devMsg'), 'Enter the developer password.', 'err');
   setMsg($('devMsg'), 'Checking…', 'work');
   try {
-    await api('/api/auth/debug', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
-    });
-    state.devUnlocked = true;
-    applyDevModeVisibility();
-    hide($('devModal'));
-    show($('devPanel'));
-    loadConfig();
-    toast('Workspace controls unlocked');
-  } catch (error) {
-    setMsg($('devMsg'), error.message, 'err');
-  }
+    await api('/api/auth/debug', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+    state.devUnlocked = true; applyDevModeVisibility(); hide($('devModal')); show($('devPanel')); loadConfig(); toast('Workspace controls unlocked');
+  } catch (error) { setMsg($('devMsg'), error.message, 'err'); }
 }
 
-/* ---------------- Dropzone (drag & drop file upload) ---------------- */
 function setupDropzone(kind) {
   const zone = $(kind + 'Dropzone');
   const input = $(kind + 'FileInput');
@@ -941,65 +588,18 @@ function setupDropzone(kind) {
   const sizeEl = $(kind + 'FileSize');
   const removeBtn = $(kind + 'FileRemove');
   if (!zone || !input) return;
-
   function renderFile() {
     const file = input.files?.[0];
-    if (file) {
-      nameEl.textContent = file.name;
-      sizeEl.textContent = fmtBytes(file.size);
-      hide(emptyState);
-      show(fileState);
-      zone.classList.add('has-file');
-    } else {
-      hide(fileState);
-      show(emptyState);
-      zone.classList.remove('has-file');
-    }
+    if (file) { nameEl.textContent = file.name; sizeEl.textContent = fmtBytes(file.size); hide(emptyState); show(fileState); zone.classList.add('has-file'); }
+    else { hide(fileState); show(emptyState); zone.classList.remove('has-file'); }
   }
-
-  zone.addEventListener('click', (e) => {
-    if (e.target === removeBtn) return;
-    if (!input.files?.length) input.click();
-  });
-  zone.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !input.files?.length) {
-      e.preventDefault();
-      input.click();
-    }
-  });
+  zone.addEventListener('click', (e) => { if (e.target === removeBtn) return; if (!input.files?.length) input.click(); });
+  zone.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !input.files?.length) { e.preventDefault(); input.click(); } });
   input.addEventListener('change', renderFile);
-
-  removeBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    input.value = '';
-    renderFile();
-  });
-
-  ['dragenter', 'dragover'].forEach((evt) => {
-    zone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      zone.classList.add('drag-over');
-    });
-  });
-  ['dragleave', 'dragend'].forEach((evt) => {
-    zone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      zone.classList.remove('drag-over');
-    });
-  });
-  zone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    zone.classList.remove('drag-over');
-    const file = e.dataTransfer?.files?.[0];
-    if (file) {
-      input.files = e.dataTransfer.files;
-      renderFile();
-    }
-  });
-
+  removeBtn.addEventListener('click', (e) => { e.stopPropagation(); input.value = ''; renderFile(); });
+  ['dragenter', 'dragover'].forEach((evt) => zone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add('drag-over'); }));
+  ['dragleave', 'dragend'].forEach((evt) => zone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('drag-over'); }));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('drag-over'); const file = e.dataTransfer?.files?.[0]; if (file) { input.files = e.dataTransfer.files; renderFile(); } });
   renderFile();
 }
 
@@ -1009,10 +609,8 @@ function wireEvents() {
   $('liTheme').addEventListener('click', toggleTheme);
   $('themeBtn').addEventListener('click', toggleTheme);
   $('logoutBtn').addEventListener('click', () => logout());
-
   $('tabBtnReels').addEventListener('click', () => switchTab('reels'));
   $('tabBtnProfiles').addEventListener('click', () => switchTab('profiles'));
-
   $('reelStartBtn').addEventListener('click', () => startJob('reel'));
   $('profileStartBtn').addEventListener('click', () => startJob('profile'));
   $('reelStopBtn').addEventListener('click', () => stopJob('reel'));
@@ -1021,47 +619,26 @@ function wireEvents() {
   $('profileResumeBtn').addEventListener('click', () => resumeJob('profile'));
   $('reelResetBtn').addEventListener('click', () => resetJob('reel'));
   $('profileResetBtn').addEventListener('click', () => resetJob('profile'));
-
-  $('reelDlXlsx').addEventListener('click', () => state.reel.jobId && (window.location = `/api/job/${state.reel.jobId}/download?format=xlsx`));
-  $('reelDlCsv').addEventListener('click', () => state.reel.jobId && (window.location = `/api/job/${state.reel.jobId}/download?format=csv`));
-  $('profileDlXlsx').addEventListener('click', () => state.profile.jobId && (window.location = `/api/job/${state.profile.jobId}/download?format=xlsx`));
-  $('profileDlCsv').addEventListener('click', () => state.profile.jobId && (window.location = `/api/job/${state.profile.jobId}/download?format=csv`));
-
+  $('reelDlXlsx').addEventListener('click', () => state.reel.jobId && (window.location = `/api/job/${encodeURIComponent(state.reel.jobId)}/download?format=xlsx`));
+  $('reelDlCsv').addEventListener('click', () => state.reel.jobId && (window.location = `/api/job/${encodeURIComponent(state.reel.jobId)}/download?format=csv`));
+  $('profileDlXlsx').addEventListener('click', () => state.profile.jobId && (window.location = `/api/job/${encodeURIComponent(state.profile.jobId)}/download?format=xlsx`));
+  $('profileDlCsv').addEventListener('click', () => state.profile.jobId && (window.location = `/api/job/${encodeURIComponent(state.profile.jobId)}/download?format=csv`));
   $('brandLogo').addEventListener('click', handleLogoClick);
   $('devCancel').addEventListener('click', () => hide($('devModal')));
   $('devUnlock').addEventListener('click', unlockDeveloperMode);
   $('devPass').addEventListener('keydown', (e) => e.key === 'Enter' && unlockDeveloperMode());
-
   $('postsModalClose').addEventListener('click', () => hide($('postsModal')));
   $('postsModal').addEventListener('click', (e) => { if (e.target === $('postsModal')) hide($('postsModal')); });
-
   $('loginBtn').addEventListener('click', browserLogin);
   $('cookieBtn').addEventListener('click', saveCookies);
   $('saveSettings').addEventListener('click', saveSettings);
   $('refreshDumps').addEventListener('click', loadDumps);
   $('addUserBtn').addEventListener('click', addUser);
   $('resetUsageBtn').addEventListener('click', resetUsage);
-
-  $('acctTabBrowser').addEventListener('click', () => {
-    $('acctTabBrowser').classList.add('active');
-    $('acctTabPaste').classList.remove('active');
-    show($('acctPanelBrowser'));
-    hide($('acctPanelPaste'));
-  });
-  $('acctTabPaste').addEventListener('click', () => {
-    $('acctTabPaste').classList.add('active');
-    $('acctTabBrowser').classList.remove('active');
-    show($('acctPanelPaste'));
-    hide($('acctPanelBrowser'));
-  });
-
-  DEV_TABS.forEach((tab) => {
-    const btn = $('devTabBtn' + capitalize(tab));
-    if (btn) btn.addEventListener('click', () => switchDevTab(tab));
-  });
-
-  setupDropzone('reel');
-  setupDropzone('profile');
+  $('acctTabBrowser').addEventListener('click', () => { $('acctTabBrowser').classList.add('active'); $('acctTabPaste').classList.remove('active'); show($('acctPanelBrowser')); hide($('acctPanelPaste')); });
+  $('acctTabPaste').addEventListener('click', () => { $('acctTabPaste').classList.add('active'); $('acctTabBrowser').classList.remove('active'); show($('acctPanelPaste')); hide($('acctPanelBrowser')); });
+  DEV_TABS.forEach((tab) => { const btn = $('devTabBtn' + capitalize(tab)); if (btn) btn.addEventListener('click', () => switchDevTab(tab)); });
+  setupDropzone('reel'); setupDropzone('profile');
 }
 
 wireEvents();
