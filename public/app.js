@@ -260,7 +260,7 @@ async function loadConfig() {
     if (!active) {
       setWorkspaceStatus('Workspace temporarily unavailable', 'Analysis is not available right now. Please contact support or your administrator.');
     } else {
-      setWorkspaceStatus('Workspace is ready', `Current run limits: up to ${fmtNum(reelLimit)} reels or ${fmtNum(profileLimit)} profiles per job.`);
+      setWorkspaceStatus('Workspace is ready', `Current run limits: up to ${fmtNum(reelLimit)} reels or ${fmtNum(profileLimit)} profiles per cycle.`);
     }
 
     setActionState('reel', { canStart: active > 0, canStop: false, canResume: false });
@@ -452,7 +452,7 @@ function renderReelRows(displayRows) {
   $('reelTableWrap').classList.toggle('hidden', !hasAny);
   $('reelResultsBody').innerHTML = displayRows.map((row) => {
     if (row.isPlaceholder) {
-      const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}"><span class="muted">—</span></td>`;
+      const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}" data-label="Account"><span class="muted">—</span></td>`;
       const label = row.url
         ? `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="row-url-text" title="${row.url.replace(/"/g, '&quot;')}">${truncateMiddle(row.url)}</span></div>`
         : `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="muted">Row ${row.index + 1}</span></div>`;
@@ -460,14 +460,14 @@ function renderReelRows(displayRows) {
         ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>processing</span>'
         : '<span class="pill pill-queued">queued</span>';
       return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}">
-        <td>${label}</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td>${badge}</td>
+        <td data-label="Username">${label}</td>
+        <td class="muted" data-label="Followers">—</td>
+        <td class="muted" data-label="Likes">—</td>
+        <td class="muted" data-label="Views">—</td>
+        <td class="muted" data-label="Shares">—</td>
+        <td class="muted" data-label="Comments">—</td>
+        <td class="muted" data-label="Reel">—</td>
+        <td data-label="Status">${badge}</td>
         ${devCell}
       </tr>`;
     }
@@ -482,16 +482,16 @@ function renderReelRows(displayRows) {
     // Account labels are only ever placed in the DOM when developer mode is
     // actually unlocked — never rendered-then-hidden, since hidden markup is
     // still readable via view-source or devtools.
-    const devCell = state.devUnlocked ? `<td class="dev-only">${row.account || ''}</td>` : '<td class="dev-only hidden"></td>';
+    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${row.account || ''}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
     return `<tr>
-      <td>${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
-      <td>${fmtNum(row.followers)}</td>
-      <td>${fmtNum(row.likes)}</td>
-      <td>${fmtNum(row.views)}</td>
-      <td>${fmtNum(row.shares)}</td>
-      <td>${fmtNum(row.comments)}</td>
-      <td>${reel}</td>
-      <td title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
+      <td data-label="Username">${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
+      <td data-label="Followers">${fmtNum(row.followers)}</td>
+      <td data-label="Likes">${fmtNum(row.likes)}</td>
+      <td data-label="Views">${fmtNum(row.views)}</td>
+      <td data-label="Shares">${fmtNum(row.shares)}</td>
+      <td data-label="Comments">${fmtNum(row.comments)}</td>
+      <td data-label="Reel">${reel}</td>
+      <td data-label="Status" title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
       ${devCell}
     </tr>`;
   }).join('');
@@ -502,12 +502,12 @@ function openPostsModal(row) {
   $('postsModalSub').textContent = `${row.postsAnalyzed || 0} posts analyzed · Followers ${fmtNum(row.followers)}`;
   $('postsModalBody').innerHTML = (row.posts || []).map((post) => `
     <tr>
-      <td>${post.url ? `<a href="${post.url}" target="_blank" rel="noopener" style="color:var(--brand)">${post.shortcode || 'Open'}</a>` : '—'}</td>
-      <td>${post.type || 'post'}</td>
-      <td>${fmtNum(post.likes)}</td>
-      <td>${fmtNum(post.views)}</td>
-      <td>${fmtNum(post.comments)}</td>
-      <td>${fmtPct(post.engagementRate)}</td>
+      <td data-label="Post">${post.url ? `<a href="${post.url}" target="_blank" rel="noopener" style="color:var(--brand)">${post.shortcode || 'Open'}</a>` : '—'}</td>
+      <td data-label="Type">${post.type || 'post'}</td>
+      <td data-label="Likes">${fmtNum(post.likes)}</td>
+      <td data-label="Views">${fmtNum(post.views)}</td>
+      <td data-label="Comments">${fmtNum(post.comments)}</td>
+      <td data-label="ER %">${fmtPct(post.engagementRate)}</td>
     </tr>`).join('') || '<tr><td colspan="6" class="muted">No post breakdown available.</td></tr>';
   show($('postsModal'));
 }
@@ -518,7 +518,7 @@ function renderProfileRows(displayRows) {
   $('profileTableWrap').classList.toggle('hidden', !hasAny);
   $('profileResultsBody').innerHTML = displayRows.map((row, index) => {
     if (row.isPlaceholder) {
-      const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}"><span class="muted">—</span></td>`;
+      const devCell = `<td class="dev-only ${state.devUnlocked ? '' : 'hidden'}" data-label="Account"><span class="muted">—</span></td>`;
       const label = row.url
         ? `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="row-url-text" title="${row.url.replace(/"/g, '&quot;')}">${truncateMiddle(row.url)}</span></div>`
         : `<div class="row-url-cell">${row.current ? '<span class="spinner spinner-sm"></span>' : ''}<span class="muted">Row ${row.index + 1}</span></div>`;
@@ -526,16 +526,16 @@ function renderProfileRows(displayRows) {
         ? '<span class="pill pill-processing"><span class="spinner spinner-sm"></span>processing</span>'
         : '<span class="pill pill-queued">queued</span>';
       return `<tr class="row-placeholder ${row.current ? 'row-current' : ''}">
-        <td>${label}</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td class="muted">—</td>
-        <td>${badge}</td>
+        <td data-label="Username">${label}</td>
+        <td class="muted" data-label="Followers">—</td>
+        <td class="muted" data-label="Total Likes">—</td>
+        <td class="muted" data-label="Total Views">—</td>
+        <td class="muted" data-label="Total Comments">—</td>
+        <td class="muted" data-label="ER %">—</td>
+        <td class="muted" data-label="Weighted ER %">—</td>
+        <td class="muted" data-label="Posts">—</td>
+        <td class="muted" data-label="Breakdown">—</td>
+        <td data-label="Status">${badge}</td>
         ${devCell}
       </tr>`;
     }
@@ -549,18 +549,18 @@ function renderProfileRows(displayRows) {
       : '<span class="muted">—</span>';
     // Same rule as reel rows: no account text in the DOM at all unless
     // developer mode is genuinely unlocked.
-    const devCell = state.devUnlocked ? `<td class="dev-only">${row.account || ''}</td>` : '<td class="dev-only hidden"></td>';
+    const devCell = state.devUnlocked ? `<td class="dev-only" data-label="Account">${row.account || ''}</td>` : '<td class="dev-only hidden" data-label="Account"></td>';
     return `<tr>
-      <td>${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
-      <td>${fmtNum(row.followers)}</td>
-      <td>${fmtNum(row.totalLikes)}</td>
-      <td>${fmtNum(row.totalViews)}</td>
-      <td>${fmtNum(row.totalComments)}</td>
-      <td>${fmtPct(row.engagementRate)}</td>
-      <td>${fmtPct(row.weightedEngagement)}</td>
-      <td>${fmtNum(row.postsAnalyzed)}</td>
-      <td>${breakdown}</td>
-      <td title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
+      <td data-label="Username">${row.username ? '@' + row.username : '<span class="muted">—</span>'}</td>
+      <td data-label="Followers">${fmtNum(row.followers)}</td>
+      <td data-label="Total Likes">${fmtNum(row.totalLikes)}</td>
+      <td data-label="Total Views">${fmtNum(row.totalViews)}</td>
+      <td data-label="Total Comments">${fmtNum(row.totalComments)}</td>
+      <td data-label="ER %">${fmtPct(row.engagementRate)}</td>
+      <td data-label="Weighted ER %">${fmtPct(row.weightedEngagement)}</td>
+      <td data-label="Posts">${fmtNum(row.postsAnalyzed)}</td>
+      <td data-label="Breakdown">${breakdown}</td>
+      <td data-label="Status" title="${(row.error || '').replace(/"/g, '&quot;')}">${badge}</td>
       ${devCell}
     </tr>`;
   }).join('');
